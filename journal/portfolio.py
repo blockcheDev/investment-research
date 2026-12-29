@@ -179,6 +179,10 @@ def _account(db, key):
     if not row:
         raise Invalid("找不到该账户，请刷新后重试。")
     account = dict(zip(("id", "name", "kind", "currency"), row))
+    if (account["kind"] == "hold" and db.execute(
+            "SELECT 1 FROM sqlite_master WHERE type='table' AND name='execution_holds'").fetchone()
+            and db.execute("SELECT 1 FROM execution_holds WHERE hold_id=?", (key,)).fetchone()):
+        account["automatic_hold"] = True
     # 每次核对包含完整的确认后余额。当前账由最后一次核对得到，避免另写一份可变余额。
     last = db.execute("SELECT body FROM portfolio_history WHERE account_id=? ORDER BY version DESC LIMIT 1",
                       (account["id"],)).fetchone()
@@ -204,6 +208,14 @@ def _difference(before, after):
     return {"before": before, "after": after, "status": status}
 
 
+def _unsettled(db, account_id, key, when):
+    if not db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='execution_events'").fetchone():
+        return False
+    # 后补的卖出回报可能早于首次余额。允许本人明确核对该项为零。
+    from backend.execution import needs_position
+    return needs_position(db, account_id, key, when)
+
+
 def _compare(db, account, data, now):
     when = _instant(data.get("as_of"), now)
     if account["as_of"] and when < datetime.fromisoformat(account["as_of"]):
@@ -224,7 +236,7 @@ def _compare(db, account, data, now):
         available = None if item.get("available") is None else _number(item["available"])
         if available is not None and available > quantity:
             raise Invalid("可用份额不能超过持有份额。")
-        if not quantity and key not in old:
+        if not quantity and key not in old and not _unsettled(db, account["id"], key, when):
             raise Invalid("账上没有这项持仓，无须清零。")
         new[key] = dict(stamp, asset_id=key, quantity=quantity, available=available)
 
@@ -301,6 +313,9 @@ def _scenario(db, account, data, now):
         if not _valid(asset, today) or not _valid(asset, priced):
             raise Invalid(f"{asset['market']} {asset['code']}（{asset['valid_from']} 起）在今天或报价日无效。请按东八区日期核对。")
         position = balances[key]
+        # 插件按份额传整数，编辑页传文本。计算引擎统一接收十进制文本。
+        if type(row.get("sell")) is int:
+            row = dict(row, sell=str(_number(row["sell"])))
         selected.append(dict(row, quantity=position["quantity"], available=position["available"], as_of=position["as_of"]))
     try:
         amounts = compare(selected, data.get("percent"), data.get("fees"))
@@ -319,8 +334,8 @@ def _scenario(db, account, data, now):
             "warning": warning, "cents": amounts}
 
 
-def handle(db, action, data):
-    now = datetime.now(timezone.utc)
+def handle(db, action, data, now=None):
+    now = now or datetime.now(timezone.utc)
     if action == "state":
         _fields(data)
         return {"assets": _assets(db), "accounts": [_account(db, key) for key, in db.execute(
@@ -343,6 +358,8 @@ def handle(db, action, data):
         raise Invalid("账户版本有变，请刷新后重新核对。")
     if action == "compare":
         return _scenario(db, account, data, now)
+    if account.get("automatic_hold"):
+        raise Invalid("独立持有对照只跟随约定的外部资金流和公司行动，不能手动调整或删除。")
     if action == "delete-account":
         if data != {"account_id": key, "version": account["version"], "confirm": "删除"}:
             raise Invalid("请输入“删除”确认。")

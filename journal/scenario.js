@@ -183,7 +183,7 @@ export function mountScenario(root, api, compose, back) {
       const state = await api('portfolio/state')
       if (current !== generation) return
       const account = state.accounts.find(item => item.id === id)
-      if (lesson && account?.version !== 1) throw new Error('练习持仓已修改。请从持仓页用当前数据比较，或重新启动练习。')
+      if (lesson && account?.version !== (lesson.version ?? 1)) throw new Error('练习持仓已修改。请从持仓页用当前数据比较，或重新启动练习。')
       if (!account?.positions.length) throw new Error('没有可比较的持仓，请先核对账户。')
       const unit = account.currency
       notice.replaceChildren(el('strong', `${account.name} · ${unit}`),

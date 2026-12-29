@@ -1,0 +1,5 @@
+# 每个实例各有一份。私有端口与访客端口均须唯一。
+RESEARCH_PORT=8787
+RESEARCH_INTERVAL=60
+# 仅需提供访客页面时才取消下一行注释。
+# RESEARCH_PUBLIC="--public-port 8788"

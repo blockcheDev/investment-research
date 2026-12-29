@@ -1,0 +1,6 @@
+- insert:
+    - id: investment-research
+      name: dsh-investment-research
+      config:
+        enabled: false
+        notifications: false

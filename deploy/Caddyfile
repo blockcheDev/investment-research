@@ -1,0 +1,18 @@
+# 默认只在本机提供反向代理。由站点运营者分别指定域名和监听地址。
+{$RESEARCH_SITE:http://127.0.0.1:8790} {
+	bind {$RESEARCH_BIND:127.0.0.1}
+	@public {
+		method GET HEAD
+		path / /index.html /public.js /public.css /coast.svg /summary.json
+	}
+	handle @public {
+		reverse_proxy 127.0.0.1:{$RESEARCH_PUBLIC_PORT:8788} {
+			header_up Host {upstream_hostport}
+			header_up -Authorization
+			header_up -Cookie
+		}
+	}
+	handle {
+		respond 404
+	}
+}

@@ -1,0 +1,19 @@
+{
+  "name": "dsh-investment-research",
+  "version": "0.4.0",
+  "description": "投资研究手记，仅限绑定的 QQ 私聊。支持查询、预演、本人确认和可选提醒。",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "engines": { "node": ">=22", "dsh": "0.4.0-rc.1" },
+  "main": "./src/index.mjs",
+  "exports": {
+    ".": "./src/index.mjs",
+    "./package.json": "./package.json"
+  },
+  "files": ["cordis.patch.yml", "src/index.mjs", "src/client.mjs", "src/tools.mjs", "src/notifications.mjs"],
+  "dsh": {
+    "manifestVersion": 1,
+    "bundle": { "patch": "./cordis.patch.yml" }
+  }
+}

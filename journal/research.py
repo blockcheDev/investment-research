@@ -108,7 +108,7 @@ def _content(data, fields):
     return {"title": title, **values, "summary": summary}
 
 
-def handle(db, action, data):
+def handle(db, action, data, now=None):
     if not isinstance(data, dict):
         raise Invalid("请检查研究记录。")
     if action in ("list", "state") and not data:
@@ -157,7 +157,7 @@ def handle(db, action, data):
         usable = version if enable else None
 
     item.update(kind=kind, id=key, version=version, action=action,
-                recorded_at=datetime.now(timezone.utc).isoformat())
+                recorded_at=(now or datetime.now(timezone.utc)).isoformat())
     db.execute("INSERT INTO research_versions(item, version, usable, body) VALUES (?, ?, ?, ?)",
                (key, version, usable, json.dumps(item, ensure_ascii=False)))
     return {"id": key, "version": version}

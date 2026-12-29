@@ -1,0 +1,18 @@
+[Unit]
+Description=Investment Research (%i)
+After=network.target
+
+[Service]
+Type=simple
+WorkingDirectory=%h/opt/investment-research
+Environment=RESEARCH_PORT=8787 RESEARCH_INTERVAL=60 RESEARCH_PUBLIC=
+EnvironmentFile=-%h/.config/investment-research/%i.conf
+ExecStart=/usr/bin/python3 -B -m backend serve --data-dir %h/.local/share/investment-research/%i --port ${RESEARCH_PORT} --interval ${RESEARCH_INTERVAL} $RESEARCH_PUBLIC
+Restart=on-failure
+RestartSec=10
+TimeoutStopSec=30
+UMask=0077
+NoNewPrivileges=true
+
+[Install]
+WantedBy=default.target

@@ -75,8 +75,8 @@ def occurrence(value, now):
     return instant
 
 
-def event(kind, data, *, has_ids=False):
-    now = datetime.now(timezone.utc)
+def event(kind, data, *, has_ids=False, now=None):
+    now = now or datetime.now(timezone.utc)
     item = {"kind": kind, "recorded_at": now.isoformat()}
     item["next_check"] = text(data, "next_check")
     day = item["check_date"] = text(data, "check_date")
@@ -114,7 +114,7 @@ def event(kind, data, *, has_ids=False):
 
 
 class Journal:
-    def __init__(self, directory):
+    def __init__(self, directory, *, require_instance=False, restoring=False):
         from . import portfolio, research
 
         self.modules = {"portfolio": portfolio, "research": research}
@@ -130,6 +130,14 @@ class Journal:
                 raise Invalid("请使用仅当前用户可读写的独立数据库文件。") from None
         with closing(self.connect()) as db, db:
             db.execute("BEGIN IMMEDIATE")
+            # 在创建表或索引之前识别备份、旧手记和其他版本，误选目录时不做升级。
+            tables = {row[0] for row in db.execute("SELECT name FROM sqlite_master WHERE type='table'")}
+            if "instance_backup" in tables and not restoring:
+                raise Invalid("该目录是备份。请用 init --from-dir 恢复到独立实例。")
+            if "instance" in tables and db.execute("SELECT version FROM instance WHERE id=1").fetchone() != (1,):
+                raise Invalid("数据库版本不兼容，请使用创建该实例的发行版。")
+            if require_instance and "instance" not in tables:
+                raise Invalid("请先用 init 和 --from-dir 将旧手记复制到新实例。")
             db.execute("""CREATE TABLE IF NOT EXISTS events (
                 seq INTEGER PRIMARY KEY, entry TEXT NOT NULL, body TEXT NOT NULL
             )""")
@@ -153,7 +161,10 @@ class Journal:
             if read_only:
                 db.execute("PRAGMA query_only = ON")
             db.execute("BEGIN" if read_only else "BEGIN IMMEDIATE")
-            return self.modules[area].handle(db, action, data)
+            try:
+                return self.modules[area].handle(db, action, data)
+            except sqlite3.IntegrityError:
+                raise Invalid("其他记录仍引用这一项，请保留原记录。") from None
 
     @staticmethod
     def _entries(db):
@@ -166,7 +177,7 @@ class Journal:
         with closing(self.connect()) as db:
             return self._entries(db)
 
-    def _record(self, db, key, action, data):
+    def _record(self, db, key, action, data, now=None):
         # 引用与写入共用一次事务。只接受标识和版号，内容从本机历史中读取。
         ids = data.pop("asset_ids", []) if action in ("choice", "correction") else []
         refs = data.pop("refs", []) if action == "choice" else []
@@ -176,7 +187,7 @@ class Journal:
             raise Invalid("请重新选择标的库中的标的，最多 20 项且不可重复。")
         if not isinstance(refs, list) or len(refs) > 10:
             raise Invalid("一笔最多引用 10 份研究或规则。")
-        item = event(action, data, has_ids=bool(ids))
+        item = event(action, data, has_ids=bool(ids), now=now)
         if ids:
             if len(ids) + len(item["assets"]) > 20:
                 raise Invalid("标的库和手填标的合计最多 20 项。")
@@ -193,26 +204,32 @@ class Journal:
         return item
 
     def change(self, action, data):
+        with closing(self.connect()) as db, db:
+            db.execute("BEGIN IMMEDIATE")
+            return self.change_in(db, action, data)
+
+    def change_in(self, db, action, data, *, now=None):
+        """本机编辑与后台共享同一写入路径，事务与时钟由调用方持有。"""
         data = data.copy()
         key = secrets.token_hex(16)
-        with closing(self.connect()) as db, db:
-            # 版本核验和写入放在同一事务里，避免旧页面删掉刚追加的内容。
-            db.execute("BEGIN IMMEDIATE")
-            if action != "choice":
-                key = data.pop("id", None)
-                version = data.pop("version", None)
-                if not isinstance(key, str) or type(version) is not int or version < 1:
-                    raise Invalid("请先选择已有记录。")
-                count, = db.execute("SELECT count(*) FROM events WHERE entry=?", (key,)).fetchone()
-                if count != version:
-                    raise Invalid("这笔记录已更改或删除。请刷新后核对。")
-            if action == "delete":
-                if data != {"confirm": "删除"}:
-                    raise Invalid("请输入“删除”确认。")
+        if action != "choice":
+            key = data.pop("id", None)
+            version = data.pop("version", None)
+            if not isinstance(key, str) or type(version) is not int or version < 1:
+                raise Invalid("请先选择已有记录。")
+            count, = db.execute("SELECT count(*) FROM events WHERE entry=?", (key,)).fetchone()
+            if count != version:
+                raise Invalid("这笔记录已更改或删除。请刷新后核对。")
+        if action == "delete":
+            if data != {"confirm": "删除"}:
+                raise Invalid("请输入“删除”确认。")
+            try:
                 db.execute("DELETE FROM events WHERE entry=?", (key,))
-            else:
-                body = json.dumps(self._record(db, key, action, data), ensure_ascii=False)
-                db.execute("INSERT INTO events(entry, body) VALUES (?, ?)", (key, body))
+            except sqlite3.IntegrityError:
+                raise Invalid("这笔决定仍关联执行、对照或试用样本，请保留原记录。") from None
+        else:
+            body = json.dumps(self._record(db, key, action, data, now), ensure_ascii=False)
+            db.execute("INSERT INTO events(entry, body) VALUES (?, ?)", (key, body))
         return {"id": key}
 
     def export(self):

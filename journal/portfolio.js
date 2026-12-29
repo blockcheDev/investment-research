@@ -206,7 +206,7 @@ export function mountPortfolio(root, api, changed, compose) {
 
   function addAccount() {
     open('新建账户', form('account', '创建账户', data => save('account', data, '已创建独立账户。'),
-      el('p', '使用自己的别名即可，请勿填写真实账号。账户之间的余额互不影响。', 'pf-info'),
+      el('p', '使用自己的别名即可，请勿填写真实账号。这里创建的持有对照须手动核对。', 'pf-info'),
       field('账户别名', 'name', { maxLength: 40, placeholder: '例如，海风观察' }),
       group('pf-pair', field('用途', 'kind', { choices: purposes }), field('币种', 'currency', { choices: currencies })),
       el('small', '一个账户只记一种币种。其他币种请另建账户。')))
@@ -409,7 +409,8 @@ export function mountPortfolio(root, api, changed, compose) {
         render()
         root.querySelector('#pf-select').focus()
       })
-      const actions = group('pf-buttons', withIcon(button('check', '核对持仓', () => check(account), ''), 'checkCircle'))
+      const actions = group('pf-buttons')
+      if (!account.automatic_hold) actions.append(withIcon(button('check', '核对持仓', () => check(account), ''), 'checkCircle'))
       if (account.positions.length) {
         const scenario = el('button', '比较情景', 'soft')
         scenario.type = 'button'
@@ -432,9 +433,10 @@ export function mountPortfolio(root, api, changed, compose) {
       const holdings = account.positions.map(pos => byId.get(pos.asset_id))
       if (holdings.length) summary.append(positionCounts(holdings))
       const last = el('small', '', 'pf-last')
-      if (account.version) last.append(el('span', '最近核对（本地）'), el('span', origin(account)))
+      if (account.version) last.append(el('span', '最近变动（本地）'), el('span', origin(account)))
       else last.textContent = '尚未核对。请按实际持仓和现金填写。'
       box.append(picker, summary, actions, withIcon(last, 'clock', 15))
+      if (account.automatic_hold) box.append(el('p', '自动持有对照只同步外部资金流和公司行动。原账户的交易不改变这份持仓。', 'pf-info'))
       for (const [i, pos] of account.positions.entries()) {
         const asset = holdings[i]
         const identity = group('pf-identity', el('strong', asset.name), el('small', code(asset)), el('small', origin(pos)))
@@ -449,8 +451,8 @@ export function mountPortfolio(root, api, changed, compose) {
         box.append(position)
       }
     }
-    const footer = group('pf-between pf-privacy', withIcon(el('small', '仅本人可见 · 访客可见 0 项'), 'shield', 15))
-    if (account) footer.append(button('delete-account', '删除账户', () => remove(account, true), 'danger'))
+    const footer = group('pf-between pf-privacy', withIcon(el('small', '仅本人可见 · 持仓明细不公开'), 'shield', 15))
+    if (account && !account.automatic_hold) footer.append(button('delete-account', '删除账户', () => remove(account, true), 'danger'))
     box.append(footer)
     return box
   }

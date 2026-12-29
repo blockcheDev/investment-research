@@ -11,6 +11,11 @@
 /logs/
 /backups/
 /exports/
+/instance/
+client.json
+feeds.json
+identity.json
+*.tgz
 *.sqlite
 *.sqlite3
 *.sqlite-*
@@ -50,6 +55,8 @@ investment-journal-*.json
 !docs/scenario-preview.png
 !docs/research-preview.png
 !docs/mobile-preview.png
+!docs/public-preview.png
+!docs/public-mobile.png
 *.gif
 !docs/motion-preview.gif
 *.webp
