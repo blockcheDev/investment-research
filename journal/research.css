@@ -1,45 +1,197 @@
-#research .rb-tools, #research .rb-columns { display: grid; gap: 18px }
-#research .rb-tools { grid-template-columns: 1fr auto; gap: 8px; margin-bottom: 14px }
-#research .rb-tools input { margin: 0 }
-#research .rb-tabs { display: none }
-#research .rb-columns { grid-template-columns: 1fr 1fr }
-#research .rb-columns .line { margin: 0 2px 12px }
-#research h2 span { color: var(--muted); font-size: 15px; font-weight: 400 }
-#research .rb-list { display: grid; gap: 14px }
-#research .rb-empty { color: var(--muted); text-wrap: pretty }
-#research .rb-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 5px 10px }
-#research .rb-meta small { margin: 0 }
-#research .rb-off { color: var(--muted); background: #edf0ee }
-#research .rb-pending { margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--line) }
-#research .rb-text h3 { margin: 7px 0 4px }
-#research .rb-text p { white-space: pre-wrap }
-#research .rb-text small { margin-top: 10px; color: var(--green) }
-#research .rb-text details { margin-top: 3px; padding: 0; border: 0 }
+#research .rb-tools {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  margin-bottom: 20px;
+}
+#research .rb-search { position: relative; flex: 1 }
+#research .rb-search .icon { position: absolute; left: 15px; top: 50%; color: var(--muted); transform: translateY(-50%) }
+#research .rb-search:focus-within .icon { color: var(--accent) }
+#research .rb-tools input { margin: 0; padding: 11px 15px 11px 44px; border-radius: 13px; box-shadow: var(--shadow) }
+#research .rb-tools input:focus { box-shadow: 0 0 0 3px #315ee91c }
+#research .rb-tools button { min-height: 45px; border-radius: 12px }
+#research .rb-matches { margin-top: 0; color: #415880 }
+#research .rb-matches:empty, #research .rb-tabs { display: none }
+#research .rb-columns { display: grid; grid-template-columns: minmax(0, 1.04fr) minmax(0, .96fr); gap: 20px }
+#research .rb-columns .line { margin: 0 1px 12px }
+#research .rb-columns h2 { display: flex; align-items: center; gap: 8px }
+#research .rb-columns h2 .icon { color: var(--accent) }
+#research .rb-rule h2 .icon { color: var(--teal) }
+#research .rb-columns h2 span { font-size: 13px; font-weight: 650; border-radius: 7px; padding: 2px 8px; background: #e5ecff; color: #3356be }
+#research .rb-rule h2 span { color: var(--teal); background: #dff3ee }
+#research .rb-columns .line button { color: #2a50c0; padding-inline: 12px; border-color: #d4e0ff }
+#research .rb-list { display: grid; gap: 15px }
+#research .rb-empty {
+  display: grid;
+  justify-items: center;
+  text-align: center;
+  color: var(--muted);
+  padding-block: 40px;
+  gap: 13px;
+}
+#research .rb-empty .icon { color: var(--accent) }
+#research .rb-rule .rb-empty .icon { color: var(--teal) }
+#research .rb-empty p { max-width: 25em; text-wrap: balance; font-size: 14px }
+#research article { container-type: inline-size }
+#research .rb-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px }
+#research .rb-meta .tag { gap: 5px }
+#research .rb-meta small { margin-top: 0; font-size: 13px }
+#research .rb-meta .tag + small { margin-left: auto }
+#research .rb-off { color: var(--muted); background: #f1f4f9 }
+#research .rb-pending { margin-top: 18px; padding: 16px; border-radius: 13px; background: #fff8eb; border: 1px solid #f7e6c5 }
+#research .rb-text { container-type: inline-size }
+#research .rb-text h3 { margin: 12px 0 5px; font-size: 19px; font-weight: 700 }
+#research .rb-text p { white-space: pre-wrap; text-wrap: pretty; color: #304465; line-height: 1.7 }
+#research .rb-topic-text > p { font-size: 16px }
+#research .rb-facts {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 10px;
+  margin-top: 16px;
+  font-size: 14px;
+}
+#research .rb-facts small { display: flex; align-items: center; gap: 6px; margin: 0; color: #3054b5; font-weight: 650 }
+#research .rb-evidence small { color: var(--teal) }
+#research .rb-counter small { color: var(--amber) }
+#research .rb-topic-text .rb-facts > div { background: #f0f5ff; padding: 13px 15px; border-radius: 11px }
+#research .rb-topic-text .rb-facts .rb-evidence { background: #eaf8f5 }
+#research .rb-topic-text .rb-facts .rb-counter { background: #fff5e5 }
+#research .rb-topic-text .rb-facts p { margin-top: 5px }
+#research .rb-topic-text .rb-facts .rb-check_date { background: none; padding-block: 2px }
+#research .rb-rule-text .rb-facts > div {
+  display: grid;
+  grid-template-columns: 96px minmax(0, 1fr);
+  align-items: baseline;
+  gap: 3px 10px;
+}
+#research .rb-rule-text .rb-facts > div > details { grid-column: 2 }
+#research .rb-text details { margin: 3px 0 0; padding: 0; border: 0 }
+#research .rb-text summary { font-size: 13px; line-height: 1.9 }
 #research .rb-excerpt:has(+ details[open]) { display: none }
 #research .rb-note, #research .rb-status:not(:empty) {
   padding: 10px 12px;
   background: var(--light);
   border-radius: 9px;
-  color: var(--green);
+  color: #2d509d;
   font-size: 14px;
 }
 #research .rb-note { margin-top: 16px }
 #research :is(.rb-status:not(:empty), .error:not(:empty)) { margin-bottom: 14px }
+#research .actions { border-top: 1px solid var(--line); margin-top: 18px; padding-top: 16px; gap: 7px }
+#research .actions button { padding-inline: 12px }
+#research .actions [data-action=history] {
+  margin-right: auto;
+  border-color: transparent;
+  background: transparent;
+  box-shadow: none;
+  color: #506482;
+  padding-inline: 0 8px;
+}
+#research .actions [data-action=history]:hover { color: #234fc7 }
+#research .actions .danger { margin-right: 0; padding-inline: 7px }
+#research .rb-pending .actions { border-top: 0; padding-top: 0 }
 #research dialog fieldset { margin-top: 0 }
 #research dialog .rb-text { margin: 8px 0 16px }
 #research dialog :is(.rb-text, details) + small { border-top: 1px solid var(--line); padding-top: 12px }
-#research .actions { gap: 6px }
-#research .actions button { padding: 10px }
-#research .actions button:first-child { margin-right: auto }
-#research .actions .danger { margin-right: 0 }
+#research dialog fieldset > small { color: #435a85 }
+#research dialog textarea { min-height: 78px }
+#research .rb-history { margin-left: 6px }
+#research .rb-history details { position: relative; margin-top: 0; padding: 14px 0 14px 20px; border: none }
+#research .rb-history details::before { content: ''; position: absolute; left: 0; top: 24px; bottom: -24px; width: 2px; background: var(--line) }
+#research .rb-history details:last-child::before { display: none }
+#research .rb-history summary { display: flex; align-items: center; flex-wrap: wrap; gap: 5px 12px; list-style: none; padding-right: 16px; position: relative }
+#research .rb-history summary::-webkit-details-marker { display: none }
+#research .rb-history summary::before {
+  content: '';
+  position: absolute;
+  left: -25px;
+  top: 5px;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: #fff;
+  border: 3px solid #afbfdf;
+}
+#research .rb-history details:first-child summary::before { background: var(--accent); border-color: var(--accent); box-shadow: 0 0 0 4px var(--light) }
+#research .rb-history summary::after {
+  content: '';
+  position: absolute;
+  right: 3px;
+  top: 5px;
+  width: 8px;
+  height: 8px;
+  border: solid var(--muted);
+  border-width: 0 1.8px 1.8px 0;
+  transform: rotate(45deg);
+}
+#research .rb-history details[open] summary::after { transform: translateY(4px) rotate(225deg) }
+#research .rb-history summary small { margin-top: 0 }
+#research .rb-history .rb-text h3 { font-size: 17px }
+#research .rb-history .rb-text p { font-size: 14px }
+@media (prefers-reduced-motion: no-preference) {
+  #research .rb-history summary::after, #research .rb-tabs::before { transition: transform .26s var(--ease) }
+  #research .rb-status:not(:empty), #research .rb-matches:not(:empty) { animation: rb-unfold .24s var(--ease) }
+}
+@keyframes rb-unfold { from { transform: translateY(-5px); opacity: .42 } }
+@container (min-width: 435px) {
+  #research .rb-topic-text .rb-facts:has(.rb-evidence):has(.rb-counter) { grid-template-columns: repeat(2, minmax(0, 1fr)) }
+  #research .rb-topic-text :is(.rb-invalidation, .rb-check_date) { grid-column: 1 / -1 }
+}
+@container (max-width: 415px) {
+  #research .actions { gap: 5px }
+  #research .actions button { font-size: 13px; padding-inline: 9px; gap: 4px }
+  #research .actions .danger { padding-inline: 5px }
+  #research .actions [data-action=history] { padding-right: 0 }
+  #research .rb-text h3 { font-size: 17px }
+  #research .rb-text p { font-size: 14px }
+  #research .rb-pending { padding: 12px }
+  #research .rb-rule-text .rb-facts > div { display: block }
+  #research .rb-rule-text .rb-facts p { margin-top: 3px }
+}
+@container (max-width: 350px) {
+  #research .rb-meta .tag + small { margin-left: 0 }
+  #research .rb-meta { gap: 6px }
+  #research .rb-meta small { font-size: 12px }
+  #research .actions:has(button:nth-child(4)) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)) }
+  #research .actions:has(button:nth-child(4)) button { margin: 0; padding-inline: 5px }
+  #research .rb-topic-text .rb-facts > div { padding-inline: 12px }
+}
+@media (max-width: 960px) {
+  #research .rb-columns { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px }
+  #research .rb-tools { margin-bottom: 16px }
+}
 @media (max-width: 760px) {
   #research .rb-columns { display: block }
-  #research .rb-tabs { display: flex; gap: 7px; margin-bottom: 16px }
-  #research .rb-tabs button { flex: 1 }
-  #research .rb-tabs [aria-pressed=true] { border-color: var(--green); background: var(--light) }
+  #research .rb-tools { gap: 8px; margin-bottom: 12px }
+  #research .rb-search .icon { left: 11px; width: 17px }
+  #research .rb-search input { padding: 10px 10px 10px 35px }
+  #research .rb-tools button { padding-inline: 10px; gap: 5px; min-height: 44px }
+  #research .rb-matches { order: 1; flex-basis: 100% }
+  #research .rb-tabs { display: flex; position: relative; isolation: isolate; margin-bottom: 14px; padding: 4px; background: #e5ebf7; border-radius: 13px }
+  #research .rb-tabs::before {
+    content: '';
+    position: absolute;
+    z-index: -1;
+    inset: 4px auto 4px 4px;
+    width: calc(50% - 4px);
+    border-radius: 10px;
+    background: #fff;
+    box-shadow: 0 2px 5px #21417b10;
+  }
+  #research .rb-tabs:has([data-action=rule][aria-pressed=true])::before { transform: translateX(100%) }
+  #research .rb-tabs button { flex: 1; color: var(--muted); background: transparent; box-shadow: none; border: none }
+  #research .rb-tabs [aria-pressed=true] { color: #224bc4; font-weight: 700 }
   #research [data-show=topic] .rb-rule, #research [data-show=rule] .rb-topic { display: none }
   #research .rb-columns h2 span { display: none }
-  #research .actions { display: grid; grid-template-columns: repeat(2, 1fr) }
-  #research .actions button { width: 100% }
-  #research .actions button:last-child:nth-child(odd) { grid-column: 1 / -1 }
+  #research .rb-columns .line { margin-bottom: 10px }
+  #research .actions { margin-top: 14px; padding-top: 12px }
+}
+@media (max-width: 380px) {
+  #research .rb-tools input::placeholder { font-size: 12px }
+  #research .rb-tools button { padding-inline: 8px; font-size: 13px }
+  #research .rb-tools button .icon { display: none }
+  #research .actions [data-action=compose] .icon { display: none }
+  #research .rb-history details { padding-left: 15px }
+  #research .rb-history summary::before { left: -20px }
 }

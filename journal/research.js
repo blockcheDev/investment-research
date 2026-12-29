@@ -1,3 +1,5 @@
+import { afterClose, appear, icon } from './motion.js'
+
 // 研究簿只通过主页面提供的本机接口读写。用户原文始终用 textContent 展示。
 const topicFields = [
   ['judgment', '我的判断', '预计什么时候能看到什么变化？'],
@@ -13,6 +15,12 @@ const ruleFields = [
   ['test', '如何验证', '下次记录哪些事实，能看出是否有用？']
 ]
 const actions = { topic: '判断', propose: '提案', activate: '启用', disable: '停用' }
+const fieldIcons = {
+  evidence: 'checkCircle', counter: 'compare', invalidation: 'shield', check_date: 'calendar',
+  reason: 'document', test: 'target'
+}
+const actionIcons = { 'new-topic': 'plus', 'new-rule': 'plus', refresh: 'refresh', history: 'history',
+  compose: 'note', activate: 'check', restore: 'back', close: 'close' }
 
 function el(tag, text = '', className = '') {
   const node = document.createElement(tag)
@@ -25,6 +33,7 @@ function button(action, text, click, style = 'soft') {
   const node = el('button', text, style)
   node.type = 'button'
   node.dataset.action = action
+  if (actionIcons[action]) node.prepend(icon(actionIcons[action], 17))
   node.addEventListener('click', click)
   return node
 }
@@ -47,19 +56,30 @@ function fields(kind) {
 }
 
 function content(item, compact = false) {
-  const block = el('div', '', 'rb-text')
+  const block = el('div', '', `rb-text rb-${item.kind}-text`)
   block.append(el('h3', item.title))
+  const facts = el('div', '', 'rb-facts')
   for (const [key, label] of fields(item.kind)) {
     if (!item[key] || (compact && key === 'check_date')) continue
-    if (!['judgment', 'statement'].includes(key)) block.append(el('small', label))
+    let group = block
+    if (fieldIcons[key]) {
+      group = el('div', '', `rb-${key}`)
+      const heading = el('small', label)
+      heading.prepend(icon(fieldIcons[key], 16))
+      group.append(heading)
+      facts.append(group)
+    }
     const value = el('p', item[key])
     if (compact && (item[key].length > 140 || item[key].split('\n').length > 5)) {
       const more = el('details')
-      more.append(el('summary', '展开全文'), value)
+      const summary = el('summary', '展开全文')
+      more.append(summary, value)
+      more.addEventListener('toggle', () => { summary.textContent = more.open ? '收起全文' : '展开全文' })
       const preview = [...item[key]].slice(0, 95).join('').split('\n').slice(0, 3).join('\n')
-      block.append(el('p', preview + '…', 'rb-excerpt'), more)
-    } else block.append(value)
+      group.append(el('p', preview + '…', 'rb-excerpt'), more)
+    } else group.append(value)
   }
+  if (facts.childElementCount) block.append(facts)
   return block
 }
 
@@ -70,7 +90,11 @@ export function mountResearch(root, api, changed, compose) {
   search.autocomplete = 'off'
   search.placeholder = '搜索当前的标题、判断或证据'
   search.setAttribute('aria-label', '搜索研究主题和个人规则')
-  tools.append(search, button('refresh', '刷新', () => refresh()))
+  const searchBox = el('div', '', 'rb-search')
+  searchBox.append(icon('search', 19), search)
+  const matches = el('small', '', 'rb-matches')
+  matches.setAttribute('role', 'status')
+  tools.append(searchBox, matches, button('refresh', '刷新', () => refresh()))
   const tabs = el('div', '', 'rb-tabs')
   const columns = el('div', '', 'rb-columns')
   const status = el('p', '', 'rb-status')
@@ -86,6 +110,9 @@ export function mountResearch(root, api, changed, compose) {
 
   function switchTo(kind) {
     status.textContent = ''
+    if (columns.dataset.show && kind !== columns.dataset.show && matchMedia('(max-width: 760px)').matches) {
+      appear(columns, kind === 'topic' ? -12 : 12, 0, 230)
+    }
     columns.dataset.show = kind
     for (const tab of tabs.children) tab.setAttribute('aria-pressed', tab.dataset.action === kind)
   }
@@ -97,8 +124,9 @@ export function mountResearch(root, api, changed, compose) {
     const top = el('div', '', 'line')
     const title = el('h2', label)
     const count = el('span')
+    title.prepend(icon(kind === 'topic' ? 'target' : 'shield', 21))
     title.append(count)
-    top.append(title, button(`new-${kind}`, add, () => edit(kind), ''))
+    top.append(title, button(`new-${kind}`, add, () => edit(kind)))
     const list = el('div', '', 'rb-list')
     section.append(top, list)
     columns.append(section)
@@ -113,7 +141,7 @@ export function mountResearch(root, api, changed, compose) {
     render()
   })
   dialog.addEventListener('cancel', event => { if (saving) event.preventDefault() })
-  dialog.addEventListener('close', () => { if (!dialog.open) dialog.replaceChildren() })
+  afterClose(dialog, () => dialog.replaceChildren())
 
   function open(title, body) {
     const bar = el('div', '', 'line')
@@ -211,7 +239,7 @@ export function mountResearch(root, api, changed, compose) {
   }
 
   async function history(latest) {
-    const list = el('div', '正在读取…')
+    const list = el('div', '正在读取…', 'rb-history')
     open('历次版本', list)
     try {
       const { versions } = await api('research/history', ref(latest))
@@ -220,7 +248,9 @@ export function mountResearch(root, api, changed, compose) {
         const detail = el('details')
         detail.open = item.version === latest.version
         const from = item.from_version ? `第 ${item.from_version} 版` : ''
-        detail.append(el('summary', `第 ${item.version} 版 · ${actions[item.action]}${from} · ${moment(item)}`), content(item))
+        const heading = el('summary')
+        heading.append(el('strong', `第 ${item.version} 版 · ${actions[item.action]}${from}`), el('small', moment(item)))
+        detail.append(heading, content(item))
         if (!detail.open) detail.append(button('restore', item.kind === 'topic' ? '用这版更新判断' : '用这版另提方案',
           () => edit(item.kind, latest, item)))
         list.append(detail)
@@ -237,10 +267,16 @@ export function mountResearch(root, api, changed, compose) {
     const item = active || latest
     const tags = el('div', '', 'rb-meta')
     const state = active ? '使用中' : pending ? '待确认' : '已停用'
-    if (!topic) tags.append(el('span', state, `tag ${active ? '' : pending ? 'due' : 'rb-off'}`))
+    if (!topic) {
+      const badge = el('span', state, `tag ${active ? '' : pending ? 'due' : 'rb-off'}`)
+      badge.prepend(icon(active ? 'checkCircle' : pending ? 'clock' : 'pause', 14))
+      tags.append(badge)
+    }
     if (topic && item.check_date) {
       const due = item.check_date <= today()
-      tags.append(el('span', `${due ? '待复查' : '复查'} ${item.check_date}`, due ? 'tag due' : 'tag topic'))
+      const badge = el('span', `${due ? '待复查' : '复查'} ${item.check_date}`, due ? 'tag due' : 'tag topic')
+      badge.prepend(icon('calendar', 15))
+      tags.append(badge)
     }
     tags.append(el('small', `第 ${item.version} 版 · ${moment(item)}`))
     const links = el('div', '', 'actions')
@@ -267,21 +303,39 @@ export function mountResearch(root, api, changed, compose) {
     return block
   }
 
+  // 同一次读取中搜索只筛选卡片，沿用展开状态。刷新返回的新对象和跨日的复查标记重新渲染。
+  let cards = new WeakMap()
+  let renderedDay
+  function currentCard(latest, active) {
+    if (!cards.has(latest)) cards.set(latest, card(latest, active))
+    return cards.get(latest)
+  }
+
   function render() {
     const query = search.value.trim().toLowerCase()
     const match = item => item && `${item.title}\n${item.summary}`.toLowerCase().includes(query)
     const selectedTopics = data.topics.filter(match)
     const selectedRules = data.rules.filter(({ latest, active }) => match(latest) || match(active))
     const day = today()
+    if (day !== renderedDay) {
+      cards = new WeakMap()
+      renderedDay = day
+    }
     const due = item => Boolean(item.check_date && item.check_date <= day)
     selectedTopics.sort((a, b) => Number(due(b)) - Number(due(a)))
+    matches.textContent = query ? `找到 ${selectedTopics.length} 个主题、${selectedRules.length} 条规则` : ''
     topics.update(selectedTopics.length)
     rules.update(selectedRules.length)
-    topics.list.replaceChildren(...selectedTopics.map(item => card(item)))
-    rules.list.replaceChildren(...selectedRules.map(({ latest, active }) => card(latest, active)))
+    topics.list.replaceChildren(...selectedTopics.map(item => currentCard(item)))
+    rules.list.replaceChildren(...selectedRules.map(({ latest, active }) => currentCard(latest, active)))
     for (const [lane, message] of [[topics, '写下一个可以检验的判断。到复查日，再对照当初的证据和反例。'],
       [rules, '把复盘中的经验写成提案。亲自确认启用后，才可带入新手记。']]) {
-      if (!lane.list.childElementCount) lane.list.append(el('p', query ? '没有匹配的记录。' : message, 'paper rb-empty'))
+      if (!lane.list.childElementCount) {
+        const empty = el('div', '', 'paper rb-empty')
+        empty.append(icon(query ? 'search' : lane === topics ? 'target' : 'shield', 32),
+          el('p', query ? '没有匹配的记录。' : message))
+        lane.list.append(empty)
+      }
     }
   }
 

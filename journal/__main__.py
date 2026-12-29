@@ -15,9 +15,9 @@ from .store import Invalid, Journal
 STATIC = {
     "/": ("index.html", "text/html"),
     **{f"/{name}.js": (name + ".js", "text/javascript")
-       for name in ("app", "portfolio", "research", "scenario")},
+       for name in ("app", "portfolio", "research", "scenario", "motion", "coast")},
     **{f"/{name}.css": (name + ".css", "text/css")
-       for name in ("style", "portfolio", "research", "scenario")},
+       for name in ("style", "portfolio", "research", "scenario", "motion")},
 }
 
 

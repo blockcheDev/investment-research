@@ -49,6 +49,9 @@ investment-journal-*.json
 !docs/difference-preview.png
 !docs/scenario-preview.png
 !docs/research-preview.png
+!docs/mobile-preview.png
+*.gif
+!docs/motion-preview.gif
 *.webp
 *.heic
 

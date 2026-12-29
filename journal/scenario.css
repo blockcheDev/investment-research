@@ -1,31 +1,196 @@
-#scenario > p { margin: 7px 0 16px; color: var(--muted) }
-.sc-columns { display: grid; gap: 16px; align-items: start; grid-template-columns: 1fr 1.1fr }
-.sc-columns label:first-child { margin-top: 0 }
-.sc-row { border-top: 1px solid var(--line); margin-top: 16px; padding-top: 16px }
-.sc-row .tick { color: var(--green); font-size: 16px }
-.sc-warn { color: #874609; font-size: 14px }
-.sc-fields, .sc-amounts { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px }
-.sc-fields label { margin-top: 0 !important; font-size: 14px }
-.sc-fields input:disabled { background: #f1f3f2; color: var(--muted) }
-.sc-amounts b { font-size: 21px; font-weight: 650; color: var(--green) }
-.sc-columns table { width: 100%; table-layout: fixed; border-collapse: collapse; margin: 16px 0; font-size: 14px }
-.sc-columns caption { text-align: left; font-weight: 650; padding: 9px 0 }
-.sc-columns :is(th, td) { padding: 9px 4px; text-align: right; border-bottom: 1px solid var(--line) }
-.sc-columns thead th { color: var(--muted); background: var(--light); font-size: 13px }
-.sc-columns th:first-child { width: 21%; text-align: left }
-.sc-columns td:last-child { font-weight: bold }
-.sc-columns td svg {
+#scenario .sc-head, #scenario .sc-head p {
+  display: flex;
+  align-items: center;
+  gap: 10px 18px;
+}
+#scenario .sc-head { margin-bottom: 16px }
+#scenario .sc-head button { flex: none }
+#scenario .sc-head p { color: var(--muted); font-size: 14px; flex-wrap: wrap; row-gap: 2px }
+#scenario .sc-head strong { font-size: 16px; color: var(--ink) }
+#scenario .sc-columns {
+  display: grid;
+  align-items: start;
+  gap: 20px;
+  grid-template-columns: minmax(0, .82fr) minmax(0, 1.18fr);
+}
+#scenario .sc-panel-head { display: flex; align-items: center; justify-content: space-between; gap: 7px; margin-bottom: 18px }
+#scenario h2 { display: flex; align-items: center; gap: 9px }
+#scenario h2 .icon { color: var(--accent) }
+#scenario .sc-jump { display: none }
+#scenario .sc-fields, #scenario .sc-amounts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  margin-top: 12px;
+}
+#scenario .sc-columns label { margin-top: 0; font-size: 14px }
+#scenario .sc-fields input { font-variant-numeric: tabular-nums }
+#scenario .sc-fields input:disabled { background: #f4f6fb; color: var(--muted) }
+#scenario .sc-edit > small { margin-top: 9px }
+#scenario .sc-row { border-top: 1px solid var(--line); margin-top: 18px; padding-top: 17px }
+#scenario .sc-row small { margin-top: 1px }
+#scenario .sc-time { display: inline-flex; align-items: center; gap: 4px; vertical-align: middle }
+#scenario .sc-row .tick { font-size: 16px; color: var(--ink); flex-wrap: wrap; margin-bottom: 6px; gap: 5px 8px }
+#scenario .sc-row .tick span { font-size: 13px; font-weight: 500 }
+#scenario .sc-row .tick:has(input:not(:checked)) { color: var(--muted) }
+#scenario .sc-kind { border-radius: 6px; padding: 1px 7px; color: #3056c1; background: var(--light) }
+#scenario .sc-etf { background: #e6f7f4; color: var(--teal) }
+#scenario .sc-warn { color: var(--amber) }
+
+#scenario .sc-output { container-type: inline-size }
+#scenario .sc-amounts {
+  padding: 15px 18px;
+  background: linear-gradient(108deg, #edf3ff, #f4f8ff 58%, #eff9fa);
+  border-radius: 13px;
+}
+#scenario .sc-amounts > div + div { padding-left: 20px; border-left: 1px solid #d5e1f4 }
+#scenario .sc-amounts small { margin: 0; color: #485d7d }
+#scenario .sc-amounts b {
   display: block;
   margin-top: 4px;
-  width: 100%;
-  height: 5px;
-  background: linear-gradient(to right, #edf1ef 49.5%, #8a9e97 49.5% 50.5%, #edf1ef 50.5%);
+  font-size: 27px;
+  font-size: clamp(19px, 5.1cqi, 30px);
+  line-height: 1.2;
+  letter-spacing: -.03em;
+  color: #234cbf;
 }
-.sc-columns .sc-warn { margin: 8px 0 }
-.sc-story { margin: 14px 0; padding: 12px 14px; color: #144939; background: var(--light); border-radius: 9px }
-@media (max-width: 850px) { .sc-columns { grid-template-columns: 1fr } }
-@media (max-width: 420px) {
-  .sc-columns table, .sc-columns thead th { font-size: 12px }
-  .sc-amounts b { font-size: 17px }
-  .sc-columns :is(th, td) { padding-inline: 1px }
+#scenario .sc-amounts > div + div b { color: var(--teal) }
+#scenario .sc-chart {
+  width: 100%;
+  table-layout: fixed;
+  border-collapse: separate;
+  border-spacing: 0;
+  margin: 18px 0 0;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+#scenario .sc-chart caption { text-align: left; font-weight: 650; padding-bottom: 8px }
+#scenario .sc-chart :is(th, td) { padding: 8px 2px }
+#scenario .sc-chart th:first-child { text-align: left; width: 23%; padding-left: 10px }
+#scenario .sc-chart thead th { color: var(--muted); font-size: 14px; font-weight: 550; padding-block: 2px 15px }
+#scenario .sc-plot td { padding: 0 0 12px }
+#scenario .sc-axis, #scenario .sc-bars { position: relative; height: 158px }
+#scenario .sc-axis { color: var(--muted); font-size: 12px; margin-right: 12px; text-align: right; line-height: 1 }
+#scenario .sc-axis span { position: absolute; top: 50%; right: 0; transform: translateY(-50%) }
+#scenario .sc-axis span:first-child { top: 0 }
+#scenario .sc-axis span:last-child { top: 100% }
+#scenario .sc-bars {
+  display: flex;
+  gap: 4%;
+  justify-content: center;
+  border-block: 1px dashed #dce4f2;
+  background: linear-gradient(0deg, transparent calc(50% - .5px), #a0afc8 0 calc(50% + .5px), transparent 0);
+}
+#scenario .sc-bars svg { display: block; height: 100%; width: min(21%, 31px); fill: var(--series); transform-origin: center }
+#scenario .sc-hold { --series: #315ee9 }
+#scenario .sc-reduce { --series: #0baf9d }
+#scenario .sc-difference { --series: #ee9a36 }
+#scenario .sc-chart tbody th { font-size: 14px; font-weight: 550 }
+#scenario .sc-chart tbody th::before {
+  content: '';
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  margin-right: 7px;
+  border-radius: 3px;
+  background: var(--series);
+}
+#scenario .sc-chart tbody:last-child td { font-weight: 550; font-size: 16px }
+#scenario .sc-chart tr.sc-reduce > * { border-top: 1px solid var(--line) }
+#scenario .sc-chart tr.sc-difference > * { background: #f4f7fc; font-weight: 700 }
+#scenario .sc-chart tr.sc-difference > :first-child { border-radius: 9px 0 0 9px }
+#scenario .sc-chart tr.sc-difference > :last-child { border-radius: 0 9px 9px 0 }
+#scenario .sc-story { font-size: 14px; margin: 16px 0 10px; line-height: 1.8; text-wrap: pretty }
+#scenario .sc-story strong { color: #244cbc }
+#scenario .sc-report .sc-warn {
+  margin-block: 8px;
+  background: #fff5e4;
+  border-radius: 9px;
+  padding: 8px 12px;
+  font-size: 13px;
+}
+#scenario .sc-prompt, #scenario .sc-pending {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 135px;
+  margin-bottom: 14px;
+  padding: 22px;
+  border-radius: 13px;
+  background: #f5f8ff;
+  color: #3f577e;
+}
+#scenario .sc-prompt .icon { color: var(--accent) }
+#scenario .sc-pending { color: var(--muted) }
+#scenario .sc-recalculate { min-height: 525px }
+#scenario .sc-output .primary + .error + small { margin-top: 8px }
+@media (hover: hover) {
+  #scenario .sc-chart tbody:last-child tr:hover > * { background-color: var(--light) }
+  #scenario .sc-chart:has(tr.sc-hold:hover) svg:not(.sc-hold),
+  #scenario .sc-chart:has(tr.sc-reduce:hover) svg:not(.sc-reduce),
+  #scenario .sc-chart:has(tr.sc-difference:hover) svg:not(.sc-difference) { opacity: .38 }
+}
+@media (prefers-reduced-motion: no-preference) {
+  #scenario .sc-bars svg { animation: sc-show-bars .38s var(--ease); transition: opacity .16s var(--ease) }
+  #scenario .sc-pending { animation: sc-pending .18s ease-in }
+  #scenario .sc-chart tbody:last-child tr > * { transition: background-color .16s var(--ease) }
+}
+@keyframes sc-show-bars {
+  from { transform: scaleY(0) }
+}
+@keyframes sc-pending { from { opacity: 0 } }
+@media (max-width: 960px) {
+  #scenario .sc-columns { gap: 14px; grid-template-columns: minmax(0, .88fr) minmax(0, 1.12fr) }
+  #scenario .sc-fields { gap: 9px }
+  #scenario .sc-row .tick { gap: 4px 6px }
+  #scenario .sc-head { gap: 12px }
+}
+@media (max-width: 760px) {
+  #scenario .sc-columns { grid-template-columns: minmax(0, 1fr) }
+  #scenario .sc-head { position: relative; margin-bottom: 12px }
+  #scenario .sc-head button { padding: 7px 10px; font-size: 13px }
+  #scenario .sc-head:has(strong) button { position: absolute; right: 0; top: 0 }
+  #scenario .sc-head p { display: grid; font-size: 13px; gap: 4px; text-wrap: balance }
+  #scenario .sc-head strong { padding: 5px 115px 5px 0 }
+  #scenario .sc-columns > section { scroll-margin-top: 10px }
+  #scenario .sc-panel-head { margin-bottom: 12px }
+  #scenario .sc-jump {
+    display: inline-flex;
+    gap: 4px;
+    padding: 8px 10px;
+    font-size: 13px;
+    color: #234bbc;
+    background: var(--light);
+    box-shadow: none;
+  }
+  #scenario .sc-edit .sc-jump .icon { transform: rotate(90deg) }
+  #scenario .sc-output .sc-jump .icon { transform: rotate(-90deg) }
+  #scenario .sc-row { margin-top: 14px; padding-top: 14px }
+}
+@media (max-width: 380px) {
+  #scenario h2 { font-size: 17px; gap: 6px }
+  #scenario .sc-jump { padding-inline: 7px }
+}
+@container (max-width: 485px) {
+  #scenario .sc-amounts { padding: 13px 12px; gap: 9px; grid-template-columns: .94fr 1.06fr }
+  #scenario .sc-amounts > div + div { padding-left: 12px }
+  #scenario .sc-amounts.sc-large { grid-template-columns: minmax(0, 1fr) }
+  #scenario .sc-large > div + div { padding: 8px 0 0; border: 0; border-top: 1px solid #d5e1f4 }
+  #scenario .sc-chart th:first-child { padding-left: 4px; width: 25% }
+  #scenario .sc-chart tbody th, #scenario .sc-chart thead th { font-size: 13px }
+  #scenario .sc-chart tbody:last-child td { font-size: 14px }
+  #scenario .sc-chart tbody th::before { width: 8px; height: 8px; margin-right: 4px }
+  #scenario .sc-axis { margin-right: 8px }
+  #scenario .sc-axis, #scenario .sc-bars { height: 132px }
+}
+@container (max-width: 350px) {
+  #scenario .sc-amounts { padding: 10px 8px; gap: 6px; grid-template-columns: .88fr 1.12fr }
+  #scenario .sc-amounts > div + div { padding-left: 8px }
+  #scenario .sc-amounts small { font-size: 12px }
+  #scenario .sc-chart :is(th, td) { padding-inline: 0 }
+  #scenario .sc-chart th:first-child { padding-left: 2px; width: 30% }
+  #scenario .sc-chart tbody th, #scenario .sc-chart thead th { font-size: 12px }
+  #scenario .sc-chart tbody:last-child td { font-size: 13px; letter-spacing: -.025em }
+  #scenario .sc-axis { margin-right: 4px; font-size: 11px }
 }

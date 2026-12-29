@@ -249,7 +249,7 @@ class LocalHTTPTests(TemporaryStore):
     def test_only_local_page_and_static_files_are_public(self):
         self.assertEqual(self.server.server_address[0], "127.0.0.1")
         for path in ("/", "/app.js", "/style.css", "/scenario.js", "/portfolio.js", "/research.js",
-                     "/research.css", "/portfolio.css", "/scenario.css"):
+                     "/research.css", "/portfolio.css", "/scenario.css", "/motion.js", "/coast.js", "/motion.css"):
             code, page = self.request(path)
             self.assertEqual(code, 200)
             self.assertNotIn(self.server.key.encode(), page)

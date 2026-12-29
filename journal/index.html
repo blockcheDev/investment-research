@@ -8,38 +8,53 @@
   <link rel="stylesheet" href="/portfolio.css">
   <link rel="stylesheet" href="/research.css">
   <link rel="stylesheet" href="/scenario.css">
+  <link rel="stylesheet" href="/motion.css">
   <script type="module" src="/app.js"></script>
 </head>
 <body data-view="write" spellcheck="false">
-  <header class="line">
-    <div class="brand">
-      <svg viewBox="0 0 36 36" width="34" height="34" aria-hidden="true">
-        <rect width="36" height="36" rx="10" fill="#126554"/>
-        <path d="M10 9v18h16M15 10h10M15 15h6" fill="none" stroke="white" stroke-width="2.2" stroke-linecap="round"/>
-        <path d="M15 23l4-4 3 2 5-6" fill="none" stroke="#f8d58e" stroke-width="2.2" stroke-linecap="round"/>
-      </svg>
-      投资手记 <span class="tag">仅本机</span>
+  <header class="topbar">
+    <div class="frame">
+      <div class="brand">
+        <svg viewBox="0 0 40 40" width="38" height="38" aria-hidden="true">
+          <circle cx="29.5" cy="10" r="5.5" fill="#ffac53"/>
+          <path d="M3 27 20 2v22z" fill="#315ee9"/>
+          <path d="M20 2v22l-9 1.6z" fill="#183790"/>
+          <path d="M23 11v13l13-2z" fill="#7c9eff"/>
+          <path d="m2 30 36-5-8 10-18 2z" fill="#315ee9"/>
+          <path d="m13 37 25-12-8 10z" fill="#17347c"/>
+        </svg>
+        投资手记
+        <span class="local" data-icon="shield">仅本机</span>
+      </div>
+      <nav id="workspace" aria-label="切换页面">
+        <button id="write-tab" aria-pressed="true" aria-controls="write" data-icon="note"><span>记一笔</span><span>手记与复盘</span></button>
+        <button id="read-tab" aria-pressed="false" aria-controls="read" data-icon="history">回看记录</button>
+        <button id="research-tab" aria-pressed="false" aria-controls="research" data-icon="layers">研究簿</button>
+        <button id="portfolio-tab" aria-pressed="false" aria-controls="portfolio" data-icon="wallet">持仓核对</button>
+      </nav>
+      <div class="tools">
+        <button id="export" class="soft" data-icon="download" disabled>导出 JSON</button>
+        <button id="try-example" data-icon="compare" hidden>试算各减一半</button>
+      </div>
     </div>
-    <button id="export" class="soft" disabled>导出 JSON</button>
   </header>
   <noscript>请启用 JavaScript 后，使用终端显示的完整链接打开。</noscript>
-  <nav id="workspace" aria-label="切换页面">
-    <button id="write-tab" aria-pressed="true" aria-controls="write"><span>记一笔</span><span>手记与复盘</span></button>
-    <button id="read-tab" aria-pressed="false" aria-controls="read">回看记录</button>
-    <button id="research-tab" aria-pressed="false" aria-controls="research">研究簿</button>
-    <button id="portfolio-tab" aria-pressed="false" aria-controls="portfolio">持仓核对</button>
-  </nav>
-  <div id="practice" hidden>
-    <div><strong>虚构练习 · 正常退出后清空</strong><p>试算一起涨跌的代价，再对照手记里的旧资料和研究簿的新判断。请勿填入个人数据。</p></div>
-    <button id="try-example">试算各减一半</button>
-  </div>
+  <div class="frame desk">
+  <section class="cover" aria-labelledby="page-title">
+    <svg class="coast" viewBox="0 0 1200 180" width="1200" height="180" aria-hidden="true"></svg>
+    <div class="caption">
+      <div class="eyebrow"><span id="today"></span><span id="practice" hidden><strong>虚构练习</strong>临时保存，勿填个人资料</span></div>
+      <h1 id="page-title" tabindex="-1">决策手记</h1>
+      <div id="subhead"></div>
+    </div>
+  </section>
   <p id="status" role="status"></p>
   <main id="journal">
     <section class="paper" id="write">
       <form id="choice" autocomplete="off">
         <div class="line">
-          <h1>记一次选择</h1>
-          <label class="tick"><input id="late" type="checkbox">事后补记</label>
+          <h2 data-icon="edit">记一次选择</h2>
+          <label class="tick switch"><input id="late" type="checkbox" role="switch">事后补记</label>
         </div>
         <label hidden id="when">发生时间（本地）<input type="datetime-local" name="occurred_at" disabled></label>
         <div class="identity"></div>
@@ -50,21 +65,21 @@
         </div>
         <label>我的原话<textarea required name="words" maxlength="4000" rows="3" placeholder="我当时怎么想？最在意什么？"></textarea></label>
         <details>
-          <summary>备选、公开资料与整理建议 <span>选填</span></summary>
+          <summary data-icon="document">备选、公开资料与整理建议 <span>选填</span></summary>
           <label>当时的备选<textarea name="alternatives" maxlength="4000" rows="2" placeholder="还可以怎么做？各有什么代价？"></textarea></label>
           <label>公开资料摘录<textarea name="materials" maxlength="4000" rows="2" placeholder="手动写下当时能看到的内容、出处和日期"></textarea></label>
           <label>整理建议<textarea name="suggestion" maxlength="4000" rows="2" placeholder="与我的原话分开保存，不会自动采纳"></textarea></label>
         </details>
         <div class="next"></div>
         <p class="error" role="alert"></p>
-        <button class="primary" type="submit" disabled>保存到本机</button>
+        <button class="primary" type="submit" data-icon="check" disabled>保存到本机</button>
       </form>
     </section>
     <section id="read" aria-labelledby="history-title">
       <div class="filters paper">
         <div class="line">
-          <h2 id="history-title">回看记录 <span id="count"></span></h2>
-          <label class="tick"><input id="mask" type="checkbox">隐藏决定</label>
+          <h2 id="history-title" data-icon="history">回看记录 <span id="count"></span></h2>
+          <label class="tick switch"><input id="mask" type="checkbox" role="switch">隐藏决定</label>
         </div>
         <div class="row">
           <select id="topic" aria-label="按主题筛选"></select>
@@ -79,11 +94,14 @@
       </div>
       <div id="records"></div>
       <div id="empty" hidden>
-        <svg width="148" height="110" viewBox="0 0 148 110" aria-hidden="true">
-          <circle cx="100" cy="39" r="31" fill="#f8d58e"/>
-          <path d="M8 81Q45 40 77 64T143 81V92H8Z" fill="#c1dfce"/>
-          <path d="M16 31Q43 22 72 35Q94 24 125 31V87Q101 80 72 93Q42 80 16 87Z" fill="#fff" stroke="#397568" stroke-width="3"/>
-          <path d="M72 35V91M29 46Q44 43 61 49M29 59Q44 56 61 62M29 72Q44 69 56 74M84 70L95 55L102 60L115 40" fill="none" stroke="#579684" stroke-width="3" stroke-linecap="round"/>
+        <svg width="180" height="127" viewBox="0 0 180 127" aria-hidden="true">
+          <circle cx="111" cy="56" r="46" fill="#e3ecff"/><circle cx="52" cy="42" r="17" fill="#ffca81"/>
+          <path d="M7 85 40 72l62 9 50-6 23 11v4H7z" fill="#b5d2ff"/>
+          <path d="M27 46q33-16 63 2 35-18 63-2v64q-32-12-63 2-34-15-63-2z" fill="#3455aa"/>
+          <path d="M31 42q29-15 59 3 30-18 59-3v62q-25-13-59 4-30-16-59-4z" fill="#fff" stroke="#7197fa" stroke-width="2"/>
+          <path d="M90 45v62m-46-50q15-4 32 3m-32 10q15-4 32 3M44 84q12-3 24 1" fill="none" stroke="#b5cbff" stroke-width="3" stroke-linecap="round"/>
+          <path d="M103 83l32-51 8 6-33 50-11 7z" fill="#315ee9"/><path d="m99 95 4-12 7 5z" fill="#ef9a47"/>
+          <path d="m52 98 1 19 7-6 6 7V98z" fill="#ffa761"/>
         </svg>
         <h3>从一次选择开始</h3>
         <p>同一次决定可以包含多个标的。<br>即使主动等待，也可以回来复盘。</p>
@@ -94,7 +112,8 @@
   <section id="research" hidden aria-label="研究簿"></section>
   <section id="portfolio" hidden aria-label="持仓核对"></section>
   <section id="scenario" hidden aria-label="情景比较"></section>
-  <footer>数据仅保存在本机。访客看不到记录。这里不下单、不接入行情，也不会发送提醒。</footer>
+  <footer><span data-icon="shield">数据仅保存在本机</span><span>不下单、不接入行情，也不会发送提醒</span></footer>
+  </div>
 
   <datalist id="assets"></datalist>
   <datalist id="topics"></datalist>
@@ -103,16 +122,18 @@
       <label>标的库 <span>按市场、品种和代码区分</span><select class="add" aria-label="选择标的库中的标的"></select></label>
       <div class="selected-links"></div>
     </div>
-    <label><span class="field-name">标的</span><input name="assets" list="assets" required placeholder="例如，风屿机电、海风 ETF"></label>
+    <div class="text-tags">
+      <label><span class="field-name">标的</span><input name="assets" list="assets" required placeholder="例如，风屿机电、海风 ETF"></label>
+      <label>主题 <span>选填</span><input name="topics" list="topics" placeholder="例如，海上风电"></label>
+    </div>
     <small>多项用顿号隔开。手填名称只作标签，不自动匹配持仓。</small>
-    <label>主题 <span>选填</span><input name="topics" list="topics" placeholder="例如，海上风电、设备交付"></label>
     <fieldset>
       <legend>当时到了哪一步？</legend>
       <div class="choices">
-        <label><input type="radio" name="stage" value="thought" checked>只是想法</label>
-        <label><input type="radio" name="stage" value="hold">决定不动</label>
-        <label><input type="radio" name="stage" value="intent">交易意向</label>
-        <label><input type="radio" name="stage" value="order">已下委托</label>
+        <label data-icon="flash"><input type="radio" name="stage" value="thought" checked>只是想法</label>
+        <label data-icon="pause"><input type="radio" name="stage" value="hold">决定不动</label>
+        <label data-icon="target"><input type="radio" name="stage" value="intent">交易意向</label>
+        <label data-icon="send"><input type="radio" name="stage" value="order">已下委托</label>
       </div>
       <small class="stage-hint" aria-live="polite"></small>
     </fieldset>
@@ -125,7 +146,7 @@
   <dialog id="entry-sheet" aria-labelledby="title">
     <div class="line">
       <h2 id="title"></h2>
-      <button class="soft" id="close" aria-label="关闭">关闭</button>
+      <button class="soft" id="close" data-icon="close" aria-label="关闭"></button>
     </div>
     <section id="detail" hidden>
       <div id="events"></div>

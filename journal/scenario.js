@@ -1,3 +1,5 @@
+import { icon } from './motion.js'
+
 // 服务返回整数分的十进制字符串。直接转为 BigInt，避免大额数值在显示前丢失精度。
 export function amounts(cents) {
   function read(value) {
@@ -52,51 +54,105 @@ function input(parent, name, initial = '', mode = 'decimal') {
   return field
 }
 
-function amountCell(value, scale) {
-  const cell = el('td', money(value, true))
-  const bar = document.createElementNS('http://www.w3.org/2000/svg', 'svg')
-  bar.setAttribute('aria-hidden', 'true')
-  bar.setAttribute('viewBox', '0 0 200 6')
-  bar.setAttribute('preserveAspectRatio', 'none')
-  const extent = Number(value * 10000n / (scale || 1n)) / 100
-  const segment = document.createElementNS(bar.namespaceURI, 'rect')
-  segment.setAttribute('x', 100 + Math.min(0, extent))
-  segment.setAttribute('width', Math.abs(extent))
-  segment.setAttribute('height', 6)
-  segment.setAttribute('fill', value < 0n ? '#b97a37' : '#237761')
-  bar.append(segment)
-  cell.append(bar)
-  return cell
+function panelHead(title, symbol, target, text) {
+  const top = el('div', '', 'sc-panel-head')
+  const heading = el('h2', title)
+  heading.prepend(icon(symbol, 21))
+  const jump = el('button', text, 'sc-jump')
+  jump.type = 'button'
+  jump.append(icon('arrow', 16))
+  jump.onclick = () => {
+    target.focus({ preventScroll: true })
+    target.scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' })
+  }
+  top.append(heading, jump)
+  return top
 }
 
-function results(parent, currency, percent, data) {
-  const amounts = el('div', '', 'sc-amounts')
-  for (const [name, value] of [['所选市值', data.value], ['减持后新增现金', data.proceeds]]) {
-    const group = el('div')
-    group.append(el('small', `${name} · ${currency}`), el('b', money(value)))
-    amounts.append(group)
-  }
-  const table = el('table')
-  table.append(el('caption', `相对参考价的净变动 · ${currency}`))
-  const head = table.createTHead().insertRow()
-  for (const label of ['情景', '保持', '减持', '减持 − 保持']) head.append(el('th', label))
-  const body = table.createTBody()
-  const outcomes = [[`跌 ${percent}%`, data.down], ['持平', data.flat], [`涨 ${percent}%`, data.up]]
-  const scale = outcomes.flatMap(([, result]) => Object.values(result)).reduce((max, n) => {
+// 大数在窄屏优先从千位分隔符处折行，复制时仍是完整读数。
+function amountText(tag, value, sign = false) {
+  const parts = money(value, sign).split(',')
+  const text = el(tag, parts.shift())
+  for (const part of parts) text.append(',', el('wbr'), part)
+  return text
+}
+
+const series = [['hold', '保持'], ['reduce', '减持'], ['difference', '减持 − 保持']]
+
+// 三组柱用同一零轴和同一绝对值上限。只有绘图坐标使用浮点数，读数始终取服务端的整数分。
+function column(key, value, scale) {
+  const bar = document.createElementNS('http://www.w3.org/2000/svg', 'svg')
+  bar.setAttribute('class', `sc-${key}`)
+  bar.setAttribute('viewBox', '0 -100 24 200')
+  bar.setAttribute('preserveAspectRatio', 'none')
+  const extent = scale ? Number(value) / Number(scale) * 100 : 0
+  const segment = document.createElementNS(bar.namespaceURI, 'rect')
+  segment.setAttribute('x', 0)
+  segment.setAttribute('y', Math.min(0, -extent))
+  segment.setAttribute('width', 24)
+  segment.setAttribute('height', Math.abs(extent))
+  segment.setAttribute('rx', 3)
+  bar.append(segment)
+  return bar
+}
+
+function chart(currency, percent, data) {
+  const outcomes = [data.down, data.flat, data.up]
+  const scale = outcomes.flatMap(result => Object.values(result)).reduce((max, n) => {
     const abs = n < 0n ? -n : n
     return abs > max ? abs : max
   }, 0n)
-  for (const [text, value] of outcomes) {
+  const table = el('table', '', 'sc-chart')
+  const caption = el('caption', `相对参考价的净变动 · ${currency}`)
+  table.append(caption)
+  const head = table.createTHead().insertRow()
+  for (const label of ['情景', `跌 ${percent}%`, '持平', `涨 ${percent}%`]) {
+    const th = el('th', label)
+    th.scope = 'col'
+    head.append(th)
+  }
+  const plot = table.createTBody().insertRow()
+  plot.className = 'sc-plot'
+  plot.setAttribute('aria-hidden', 'true')
+  const axis = el('div', '', 'sc-axis')
+  const bound = scale ? money(scale) : ''
+  const compact = bound.length > 8
+  if (compact) caption.append(el('small', `纵轴范围 ±${bound}`))
+  const axisTick = sign => scale ? sign + (compact ? '' : bound) : ''
+  axis.append(el('span', axisTick('+')), el('span', '0'), el('span', axisTick('−')))
+  plot.insertCell().append(axis)
+  for (const result of outcomes) {
+    const group = el('div', '', 'sc-bars')
+    for (const [key] of series) group.append(column(key, result[key], scale))
+    plot.insertCell().append(group)
+  }
+  const body = table.createTBody()
+  for (const [key, label] of series) {
     const row = body.insertRow()
-    row.append(el('th', text))
-    for (const key of ['hold', 'reduce', 'difference']) row.append(amountCell(value[key], scale))
+    row.className = `sc-${key}`
+    const th = el('th', label)
+    th.scope = 'row'
+    row.append(th)
+    for (const result of outcomes) row.append(amountText('td', result[key], true))
+  }
+  return table
+}
+
+function results(parent, currency, percent, data) {
+  const amounts = el('div', '', money(data.value).length > 10 ? 'sc-amounts sc-large' : 'sc-amounts')
+  for (const [name, value] of [['所选市值', data.value], ['减持后新增现金', data.proceeds]]) {
+    const group = el('div')
+    group.append(el('small', `${name} · ${currency}`), amountText('b', value))
+    amounts.append(group)
   }
   const { down, up } = data
   const downText = down.difference > 0n ? `少亏 ${money(down.difference)}` :
     down.difference === 0n ? '两种方案相同' : `仍多亏 ${money(-down.difference)}`
   const upText = up.difference === 0n ? '两种方案相同' : `少赚 ${money(-up.difference)}`
-  const explainer = el('p', `一起跌 ${percent}% 时，减持后${downText}。一起涨 ${percent}% 时，减持后${upText}。已扣总费用 ${money(data.fee)}。`, 'sc-story')
-  parent.replaceChildren(amounts, table, explainer)
+  const explainer = el('p', '', 'sc-story')
+  explainer.append(`一起跌 ${percent}% 时，减持后`, el('strong', downText), `。一起涨 ${percent}% 时，减持后`,
+    el('strong', upText), `。已扣总费用 ${money(data.fee)}。`)
+  parent.replaceChildren(amounts, chart(currency, percent, data), explainer)
   if (data.uncertain) parent.append(el('p', '有拟减项目没填可用数量。比较以能够卖出为前提。', 'sc-warn'))
 }
 
@@ -116,12 +172,13 @@ export function mountScenario(root, api, compose, back) {
   return async (id, lesson = null) => {
     const current = ++generation
     const close = el('button', '返回持仓', 'soft')
+    close.prepend(icon('back'))
     close.onclick = back
-    const header = el('div', '', 'line')
-    header.append(el('h1', '比较两种选择'), close)
+    const header = el('div', '', 'sc-head')
     const notice = el('p', '正在读取已确认持仓…')
     notice.setAttribute('role', 'status')
-    root.replaceChildren(header, notice)
+    header.append(close, notice)
+    root.replaceChildren(header)
     try {
       const state = await api('portfolio/state')
       if (current !== generation) return
@@ -129,10 +186,13 @@ export function mountScenario(root, api, compose, back) {
       if (lesson && account?.version !== 1) throw new Error('练习持仓已修改。请从持仓页用当前数据比较，或重新启动练习。')
       if (!account?.positions.length) throw new Error('没有可比较的持仓，请先核对账户。')
       const unit = account.currency
-      notice.textContent = `${account.name} · ${unit}　仅比较勾选项目的净变动。手填参考价，原有现金和其他持仓不计入。`
+      notice.replaceChildren(el('strong', `${account.name} · ${unit}`),
+        el('span', '仅比较勾选项目的净变动。手填参考价，原有现金和其他持仓不计入。'))
       const columns = el('div', '', 'sc-columns')
-      const edit = el('div', '', 'paper')
-      const output = el('div', '', 'paper')
+      const edit = el('section', '', 'paper sc-edit')
+      const output = el('section', '', 'paper sc-output')
+      edit.tabIndex = output.tabIndex = -1
+      edit.append(panelHead('比较假设', 'filter', output, '查看结果'))
       const factors = el('div', '', 'sc-fields')
       const at = input(edit, '参考价时点（本地）', '', 'time')
       const move = input(factors, '共同涨跌幅（%）', '10')
@@ -144,8 +204,9 @@ export function mountScenario(root, api, compose, back) {
       }
       fees.placeholder = '须填写，免收填 0'
       edit.append(factors, el('small', '拟减数量按股或份填写。只想比较其中几项时，取消勾选其他项目。'))
+      const byId = new Map(state.assets.map(asset => [asset.id, asset]))
       const rows = account.positions.map(pos => {
-        const asset = state.assets.find(item => item.id === pos.asset_id)
+        const asset = byId.get(pos.asset_id)
         if (!asset || !['stock', 'etf'].includes(asset.kind) || asset.currency !== unit) {
           throw new Error('存在无法核对的品种或币种，请检查账户及标的库。')
         }
@@ -156,8 +217,12 @@ export function mountScenario(root, api, compose, back) {
         enabled.type = 'checkbox'
         enabled.checked = validAt(asset, new Date())
         enabled.disabled = !enabled.checked
-        label.append(enabled, el('b', name))
-        const meta = el('small', `持有 ${pos.quantity}，可用 ${pos.available ?? '未知'} · ${time(pos.as_of)}`)
+        label.append(enabled, el('b', asset.name), el('span', `· ${asset.market} ${asset.code}`),
+          el('span', asset.kind === 'etf' ? 'ETF' : '股票', `sc-kind sc-${asset.kind}`))
+        const meta = el('small', `持有 ${pos.quantity}，可用 ${pos.available ?? '未知'} `)
+        const stamp = el('span', time(pos.as_of), 'sc-time')
+        stamp.prepend(icon('clock', 13))
+        meta.append(stamp)
         if (pos.as_of !== account.as_of || pos.source !== account.source) meta.append(el('strong', ' · 本次未更新', 'sc-warn'))
         const period = el('small', `东八区 ${asset.valid_from} 起${asset.valid_to ? `，至 ${asset.valid_to}` : ''}`)
         if (enabled.disabled) period.append(el('strong', ' · 当前无效，已排除', 'sc-warn'))
@@ -167,16 +232,17 @@ export function mountScenario(root, api, compose, back) {
         const sell = input(numbers, '拟减数量', sample?.sell || '0', 'numeric')
         enabled.oninput = () => { sell.disabled = price.disabled = !enabled.checked }
         enabled.oninput()
-        row.append(label, period, meta, numbers)
+        row.append(label, meta, period, numbers)
         edit.append(row)
         return { enabled, price, sell, asset, name }
       })
-      const report = el('div')
+      const report = el('div', '', 'sc-report')
       report.setAttribute('aria-live', 'polite')
       const save = el('button', '把比较写入手记草稿', 'primary')
+      save.prepend(icon('note'))
       const issue = el('p', '', 'error')
       issue.setAttribute('role', 'alert')
-      output.append(el('h2', '保持原持仓，还是减少一部分？'), report,
+      output.append(panelHead('保持还是减持？', 'chart', edit, '调整假设'), report,
         el('small', '假设按参考价立即减持，剩余持仓同时涨跌。现金不计息，期末不卖出。费用由你估计，不校验交易时段、整手或实际成交条件。'),
         save, issue, el('small', '带入标的、账户别名和可编辑的比较文字。不会修改持仓或产生交易。'))
       columns.append(edit, output)
@@ -215,7 +281,9 @@ export function mountScenario(root, api, compose, back) {
         } catch (error) {
           if (request !== revision || current !== generation) return
           save.disabled = true
-          report.replaceChildren(el('p', error.message, 'sc-story'))
+          const prompt = el('p', error.message, 'sc-prompt')
+          prompt.prepend(icon('info', 21))
+          report.replaceChildren(prompt)
         }
       }
       // 修改输入就撤下旧结果。只展示最后一次请求，写入草稿前再次取同版余额核算。
@@ -223,7 +291,11 @@ export function mountScenario(root, api, compose, back) {
         clearTimeout(timer)
         save.disabled = true
         issue.textContent = ''
-        report.replaceChildren(el('p', '正在核对假设…', 'sc-story'))
+        if (!report.querySelector('.sc-pending')) {
+          const pending = el('p', '正在核对假设…', 'sc-pending')
+          if (report.querySelector('.sc-chart')) pending.classList.add('sc-recalculate')
+          report.replaceChildren(pending)
+        }
         timer = setTimeout(update, 120, ++revision)
       }
       save.onclick = async () => {

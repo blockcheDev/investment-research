@@ -1,3 +1,5 @@
+import { afterClose, icon } from './motion.js'
+
 const kinds = { stock: '股票', etf: 'ETF', index: '指数' }
 const markets = { SH: '沪市 SH', SZ: '深市 SZ', BJ: '北交所 BJ', HK: '港股 HK', US: '美股 US' }
 const purposes = { real: '实盘记录', paper: '模拟账户', hold: '持有对照' }
@@ -23,6 +25,17 @@ function button(action, label, click, style = 'soft') {
   node.dataset.action = action
   node.addEventListener('click', click)
   return node
+}
+
+function withIcon(node, name, size = 17) {
+  node.prepend(icon(name, size))
+  return node
+}
+
+function emblem(kind) {
+  const badge = el('span', '', `pf-emblem pf-${kind}`)
+  badge.append(icon({ stock: 'chart', etf: 'layers', index: 'activity', cash: 'wallet' }[kind], 21))
+  return badge
 }
 
 function field(label, name, options = {}) {
@@ -77,18 +90,42 @@ function comparison(event, currency) {
   if (event.correction) body.append(el('p', '同一持仓时点的追加核对，原记录会保留。', 'pf-info'))
   const items = [...event.rows, event.cash]
   const missing = items.filter(item => item.status === 'missing').length
-  if (missing) body.append(el('p', `${missing} 项未填，沿用原值和原时点。请核对有无漏页。`, 'pf-alert'))
+  if (missing) body.append(withIcon(el('p', `${missing} 项未填，沿用原值和原时点。请核对有无漏页。`, 'pf-alert'), 'info', 18))
   for (const item of items) {
     const asset = item.asset
     const unit = asset && (asset.kind === 'stock' ? '股' : '份')
     const tag = el('span', changes[item.status], ['cleared', 'missing'].includes(item.status) ? 'tag due' : 'tag')
-    const heading = group('pf-between', el('strong', asset?.name || `现金 · ${currency}`), tag)
-    const row = group('pf-item', heading)
-    if (asset) row.append(el('small', `${code(asset)} · ${range(asset)}`))
-    row.append(group('pf-pair', balance('原账', item.before, unit), balance('确认后', item.after, unit)))
+    const identity = group('pf-identity', el('strong', asset?.name || `现金 · ${currency}`))
+    if (asset) identity.append(el('small', `${code(asset)} · ${range(asset)}`))
+    const row = group(`pf-item pf-${item.status}`, group('pf-between', emblem(asset?.kind || 'cash'), identity, tag))
+    row.append(group('pf-pair', balance('原账', item.before, unit), icon('arrow'), balance('确认后', item.after, unit)))
     body.append(row)
   }
   return body
+}
+
+// 按持仓项数展示品种构成。账户里没有市价，图中不推算仓位或市值。
+function positionCounts(assets) {
+  const breakdown = group('pf-counts', el('small', '持仓构成 · 按项数'))
+  const stock = assets.filter(item => item.kind === 'stock').length
+  const split = stock / assets.length
+  const ring = document.createElementNS('http://www.w3.org/2000/svg', 'svg')
+  ring.setAttribute('viewBox', '0 0 64 64')
+  ring.setAttribute('aria-hidden', 'true')
+  for (const [kind, number] of [['stock', stock], ['etf', assets.length - stock]]) {
+    if (!number) continue
+    const label = el('span', kinds[kind], `pf-${kind}`)
+    label.append(el('b', `${number} 项`))
+    breakdown.append(label)
+    const portion = document.createElementNS(ring.namespaceURI, 'circle')
+    for (const [key, value] of Object.entries({ class: `pf-${kind}`, cx: 32, cy: 32, r: 26, pathLength: 1,
+      'stroke-dasharray': `${number / assets.length} 1`, 'stroke-dashoffset': kind === 'stock' ? 0 : -split })) {
+      portion.setAttribute(key, value)
+    }
+    ring.append(portion)
+  }
+  breakdown.prepend(ring)
+  return breakdown
 }
 
 export function mountPortfolio(root, api, changed, compose) {
@@ -105,14 +142,14 @@ export function mountPortfolio(root, api, changed, compose) {
   error.setAttribute('role', 'alert')
   root.replaceChildren(message, screen, sheet)
   sheet.addEventListener('cancel', event => { if (busy) event.preventDefault() })
-  sheet.addEventListener('close', () => { if (!sheet.open) sheet.replaceChildren() })
+  afterClose(sheet, () => sheet.replaceChildren())
 
   function open(title, ...parts) {
     const heading = el('h2', title)
     heading.id = 'pf-title'
     heading.tabIndex = -1
     error.textContent = ''
-    const close = button('cancel', '关闭', () => { if (!busy) sheet.close() })
+    const close = withIcon(button('cancel', '关闭', () => { if (!busy) sheet.close() }), 'close')
     sheet.replaceChildren(group('line', heading, close), ...parts, error)
     if (!sheet.open) sheet.showModal()
     sheet.scrollTop = 0
@@ -209,10 +246,13 @@ export function mountPortfolio(root, api, changed, compose) {
   }
 
   function catalog() {
-    const box = group('paper', group('pf-between', el('h2', `标的库 · ${state.assets.length}`),
-      button('asset', '新增标的', addAsset)))
+    const title = withIcon(el('h2', '标的库'), 'layers', 21)
+    const total = el('span', String(state.assets.length), 'pf-total')
+    title.append(total)
+    const box = group('paper pf-catalog', group('pf-between', title, withIcon(button('asset', '新增标的', addAsset), 'plus')))
     if (!state.assets.length) {
-      box.append(el('p', '先登记股票或 ETF，核对时直接选取。指数也可收入库中，供写手记时引用。', 'pf-hint'))
+      box.append(group('pf-start', icon('layers', 30), el('h3', '登记第一只标的'),
+        el('p', '先登记股票或 ETF，核对时直接选取。指数也可收入库中，供写手记时引用。', 'pf-hint')))
       return box
     }
     const search = el('input')
@@ -221,27 +261,44 @@ export function mountPortfolio(root, api, changed, compose) {
     search.setAttribute('aria-label', '在标的库中查找')
     search.autocomplete = 'off'
     const list = group('pf-library')
+    const entries = new Map()
+    let renderedDay
     const render = () => {
       list.replaceChildren()
+      const query = search.value.trim().toUpperCase()
+      const day = today()
+      if (renderedDay !== day) {
+        entries.clear()
+        renderedDay = day
+      }
       for (const asset of state.assets) {
-        if (!`${asset.name} ${code(asset)}`.toUpperCase().includes(search.value.trim().toUpperCase())) continue
+        if (!`${asset.name} ${code(asset)}`.toUpperCase().includes(query)) continue
+        if (entries.has(asset)) {
+          list.append(entries.get(asset))
+          continue
+        }
         const details = el('details')
-        const heading = el('summary', asset.name)
-        const badge = asset.valid_to && asset.valid_to < today() ? '已截止' : asset.valid_from > today() ? '未生效'
+        const heading = el('summary')
+        const identity = el('span', '', 'pf-identity')
+        identity.append(el('strong', asset.name))
+        const badge = asset.valid_to && asset.valid_to < day ? '已截止' : asset.valid_from > day ? '未生效'
           : asset.kind === 'index' ? '仅研究' : ''
-        if (badge) heading.append(el('span', badge, 'tag due'))
-        heading.append(el('small', code(asset)), el('small', range(asset)))
-        const actions = group('pf-buttons', button('compose', '记一笔', () => compose({ assetIds: [asset.id] })))
+        if (badge) identity.append(el('span', badge, 'tag due'))
+        identity.append(el('small', code(asset)), el('small', range(asset)))
+        heading.append(emblem(asset.kind), identity)
+        const actions = group('pf-buttons', withIcon(button('compose', '记一笔', () => compose({ assetIds: [asset.id] })), 'edit'))
         if (!asset.valid_to) actions.append(button('close', '设截止日', () => closeAsset(asset)))
         actions.append(button('delete-asset', '删除标的', () => remove(asset), 'danger'))
-        details.append(heading, el('small', `标的 ID · ${asset.id}`), actions)
+        details.append(heading, group('pf-more', el('small', `标的 ID · ${asset.id}`), actions))
+        entries.set(asset, details)
         list.append(details)
       }
-      if (!list.childElementCount) list.append(el('small', '没有找到匹配的标的。'))
+      total.textContent = query ? `${list.childElementCount} / ${state.assets.length}` : String(state.assets.length)
+      if (!list.childElementCount) list.append(el('small', '没有找到匹配的标的。', 'pf-none'))
     }
     search.addEventListener('input', render)
     render()
-    box.append(search, list, el('small', '日期按东八区计算。展开标的可查看独立 ID。'))
+    box.append(group('pf-search', icon('search', 18), search), list, el('small', '日期按东八区计算。展开标的可查看独立 ID。'))
     return box
   }
 
@@ -250,7 +307,7 @@ export function mountPortfolio(root, api, changed, compose) {
     const choices = { '': '选择标的' }
     for (const a of assets) choices[a.id] = `${a.name} · ${code(a)} · ${range(a)}`
     const rows = group('pf-rows')
-    const add = button('add-row', '＋ 添加一行', () => addRow().focus())
+    const add = withIcon(button('add-row', '添加一行', () => addRow().focus()), 'plus')
     add.disabled = !assets.length
     function addRow(previous) {
       const pick = field('标的', 'asset_id', { choices, value: previous?.asset_id || '', required: false })
@@ -288,11 +345,11 @@ export function mountPortfolio(root, api, changed, compose) {
         as_of: new Date(data.as_of).toISOString(), positions }
       if (data.cash.trim()) payload.cash = data.cash.trim()
       const preview = await post('preview', payload)
-      const back = button('back', '返回修改', edit)
+      const back = withIcon(button('back', '返回修改', edit), 'back')
       const confirm = button('confirm', '确认写入', () => run(() => save('confirm',
         { ...payload, token: preview.token, confirm: '确认' }, `已完成第 ${preview.version} 次核对。`)), '')
       open(`核对差异 · ${account.name}`, comparison(preview, account.currency),
-        el('small', `预览有效至 ${moment(preview.expires_at)}。确认只更新余额，不记录成交。`), group('actions', back, confirm))
+        el('small', `预览有效至 ${moment(preview.expires_at)}。确认只更新余额，不记录成交。`), group('actions', back, withIcon(confirm, 'check')))
     }, group('pf-pair', field('持仓时点（本地）', 'as_of', { type: 'datetime-local' }),
       field('来源', 'source', { maxLength: 120, placeholder: '例如，收盘对账单' })),
     field(`现金余额 · ${account.currency}（选填）`, 'cash', { inputMode: 'decimal', required: false,
@@ -310,7 +367,7 @@ export function mountPortfolio(root, api, changed, compose) {
       const list = group('pf-history')
       for (const item of events.history) {
         const details = el('details')
-        details.append(el('summary', `第 ${item.version} 次 · ${origin(item)}`))
+        details.append(withIcon(el('summary', `第 ${item.version} 次 · ${origin(item)}`), 'history'))
         details.addEventListener('toggle', () => {
           if (details.open && details.childElementCount === 1) details.append(comparison(item, account.currency))
         })
@@ -334,11 +391,12 @@ export function mountPortfolio(root, api, changed, compose) {
         reload.disabled = false
       }
     }, 'pf-reload')
-    const heading = group('pf-between', el('h1', '我的账户'), reload, create)
-    const box = group('paper', heading)
+    const heading = group('pf-between', withIcon(el('h2', '我的账户'), 'wallet', 21),
+      withIcon(reload, 'refresh'), withIcon(create, 'plus'))
+    const box = group('paper pf-dashboard', heading)
     if (!account) {
-      box.append(el('h3', '按对账单核对一次余额', 'pf-start'),
-        el('p', '新建账户，选好用途和币种。添加标的后，填写核对时点、来源和数量，逐行看过差异再确认。', 'pf-hint'))
+      box.append(group('pf-start', icon('wallet', 30), el('h3', '按对账单核对一次余额'),
+        el('p', '新建账户，选好用途和币种。添加标的后，填写核对时点、来源和数量，逐行看过差异再确认。', 'pf-hint')))
     } else {
       const picker = el('select')
       picker.id = 'pf-select'
@@ -351,36 +409,47 @@ export function mountPortfolio(root, api, changed, compose) {
         render()
         root.querySelector('#pf-select').focus()
       })
-      const actions = group('pf-buttons', button('check', '核对持仓', () => check(account), ''))
+      const actions = group('pf-buttons', withIcon(button('check', '核对持仓', () => check(account), ''), 'checkCircle'))
       if (account.positions.length) {
         const scenario = el('button', '比较情景', 'soft')
         scenario.type = 'button'
         scenario.dataset.scenario = account.id
-        actions.append(scenario)
+        actions.append(withIcon(scenario, 'compare'))
       }
-      if (account.version) actions.append(button('history', `核对历史 · ${account.version}`, () => history(account)))
-      const cash = group('', el('small', `现金余额 · ${account.currency}`), el('strong', count(account.cash)))
+      if (account.version) actions.append(withIcon(button('history', `核对历史 · ${account.version}`, () => history(account)), 'history'))
+      const cashText = count(account.cash)
+      const cash = group('pf-cash', el('small', `现金余额 · ${account.currency}`),
+        el('strong', cashText, cashText.length > 12 ? 'pf-long' : ''))
       if (account.cash_as_of) {
         cash.append(el('small', `${moment(account.cash_as_of)} · ${account.cash_source}`))
         if (account.cash_as_of !== account.as_of || account.cash_source !== account.source) {
           cash.append(el('span', '沿用原账', 'tag due'))
         }
       }
-      const summary = group('pf-metrics', cash, group('', el('small', '已录持仓'),
+      const summary = group('pf-metrics', cash, group('pf-held', el('small', '已录持仓'),
         el('strong', account.version ? `${account.positions.length} 项` : '未核对')))
-      box.append(picker, summary, actions, el('small', account.version ? `最近核对（本地） · ${origin(account)}` : '尚未核对。请按实际持仓和现金填写。'))
-      for (const pos of account.positions) {
-        const asset = state.assets.find(a => a.id === pos.asset_id)
-        const identity = group('', el('strong', asset.name), el('small', code(asset)), el('small', origin(pos)))
+      const byId = new Map(state.assets.map(asset => [asset.id, asset]))
+      const holdings = account.positions.map(pos => byId.get(pos.asset_id))
+      if (holdings.length) summary.append(positionCounts(holdings))
+      const last = el('small', '', 'pf-last')
+      if (account.version) last.append(el('span', '最近核对（本地）'), el('span', origin(account)))
+      else last.textContent = '尚未核对。请按实际持仓和现金填写。'
+      box.append(picker, summary, actions, withIcon(last, 'clock', 15))
+      for (const [i, pos] of account.positions.entries()) {
+        const asset = holdings[i]
+        const identity = group('pf-identity', el('strong', asset.name), el('small', code(asset)), el('small', origin(pos)))
         if (pos.as_of !== account.as_of || pos.source !== account.source) identity.append(el('span', '沿用原账', 'tag due'))
         if (asset.valid_to) identity.append(el('small', asset.valid_to < today()
           ? `标的已于 ${asset.valid_to} 截止` : `有效至 ${asset.valid_to}`))
         const amount = group('pf-amount', el('strong', `${count(pos.quantity)} ${asset.kind === 'stock' ? '股' : '份'}`),
           el('small', `可用 ${count(pos.available)}`))
-        box.append(group('pf-position', identity, amount, button('compose', '记一笔', () => compose({ assetIds: [asset.id] }))))
+        const composeButton = withIcon(button('compose', '记一笔', () => compose({ assetIds: [asset.id] })), 'edit', 16)
+        const position = group('pf-position', emblem(asset.kind), identity, amount, composeButton)
+        if (pos.source.length > 24 || pos.quantity >= 1000000) position.classList.add('pf-long')
+        box.append(position)
       }
     }
-    const footer = group('pf-between pf-privacy', el('small', '仅本人可见 · 访客可见 0 项'))
+    const footer = group('pf-between pf-privacy', withIcon(el('small', '仅本人可见 · 访客可见 0 项'), 'shield', 15))
     if (account) footer.append(button('delete-account', '删除账户', () => remove(account, true), 'danger'))
     box.append(footer)
     return box

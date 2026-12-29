@@ -1,6 +1,8 @@
 import { mountPortfolio } from './portfolio.js'
 import { mountResearch } from './research.js'
 import { mountScenario } from './scenario.js'
+import { drawCoast } from './coast.js'
+import { afterClose, appear, icon } from './motion.js'
 
 const $ = selector => document.querySelector(selector)
 const sheet = $('#entry-sheet')
@@ -65,16 +67,65 @@ function localDay() {
   return new Date(now.getTime() - now.getTimezoneOffset() * 60000).toISOString().slice(0, 10)
 }
 
-function view(name) {
+const sections = {
+  write: ['决策手记'], read: ['决策手记'],
+  research: ['研究簿', '追踪证据和个人规则的变化'],
+  portfolio: ['持仓核对', '核对份额和现金，确认后写入'],
+  scenario: ['情景比较', '比较保持与减持的净变动']
+}
+const narrow = matchMedia('(max-width: 760px)')
+const journalPage = name => name === 'read' || name === 'write'
+const tabName = name => name === 'scenario' ? 'portfolio' : name === 'read' && !narrow.matches ? 'write' : name
+const today = new Intl.DateTimeFormat('zh-CN', { year: 'numeric', month: 'long', day: 'numeric', weekday: 'short' })
+
+function heading(name) {
+  const [title, text] = sections[name]
+  $('#page-title').textContent = title
+  $('#today').replaceChildren(icon('calendar', 15), today.format(new Date()))
+  $('#today').hidden = !!lesson
+  const head = $('#subhead')
+  if (text) {
+    head.textContent = text
+    return
+  }
+  const planned = entries.filter(entry => plan(entry.events.at(-1))).length
+  const reviewed = entries.filter(entry => entry.events.some(e => e.kind === 'review')).length
+  head.replaceChildren()
+  for (const [amount, label] of [[entries.length, '笔记录'], [planned, '笔待复查'], [reviewed, '笔已复盘']]) {
+    const stat = node('span', '')
+    stat.append(node('b', amount), label)
+    head.append(stat)
+  }
+}
+
+function view(name, animate = true) {
+  const previous = document.body.dataset.view
+  const focused = document.activeElement
+  const changed = previous !== name && (narrow.matches || !(journalPage(previous) && journalPage(name)))
   document.body.dataset.view = name
-  $('#journal').hidden = !['read', 'write'].includes(name)
+  $('#journal').hidden = !journalPage(name)
   for (const area of ['portfolio', 'research', 'scenario']) $(`#${area}`).hidden = area !== name
-  const compact = matchMedia('(max-width: 760px)').matches
-  const active = name === 'scenario' ? 'portfolio' : name === 'read' && !compact ? 'write' : name
-  for (const tab of $('#workspace').children) tab.setAttribute('aria-pressed', tab.id === `${active}-tab`)
+  const tabs = [...$('#workspace').children]
+  const active = tabName(name)
+  for (const tab of tabs) tab.setAttribute('aria-pressed', tab.id === `${active}-tab`)
+  heading(name)
+  if (animate && changed) {
+    // 试算、返回等入口会随原页面隐藏，键盘从新标题继续向下操作。
+    if (focused?.matches('#try-example, [data-scenario], #scenario button, #first')) {
+      $('#page-title').focus({ preventScroll: true })
+    }
+    const order = Object.keys(sections)
+    const direction = Math.sign(order.indexOf(name) - order.indexOf(previous))
+    const area = journalPage(name) ? $('#journal') : $(`#${name}`)
+    appear(area, (narrow.matches ? 8 : 16) * direction, 10, 410)
+    if (sections[previous][0] !== sections[name][0]) {
+      appear($('#page-title'), 0, 9, 390)
+      appear($('#subhead'), 0, 8, 360, 35)
+    }
+  }
   window.scrollTo(0, 0)
 }
-matchMedia('(max-width: 760px)').onchange = () => view(document.body.dataset.view)
+narrow.onchange = () => view(document.body.dataset.view, false)
 
 function hint(form) {
   form.querySelector('.stage-hint').textContent = stages[form.elements.stage.value][1]
@@ -85,14 +136,30 @@ for (const name of ['identity', 'next']) {
     slot.append($(`#${name}`).content.cloneNode(true))
   }
 }
+for (const element of document.querySelectorAll('[data-icon]')) {
+  element.prepend(icon(element.dataset.icon, element.matches('h2,.choices label') ? 20 : 17))
+}
+drawCoast($('.coast'))
+// 只补偿当前设备滚动条真正占用的宽度，避免弹窗开关时背景横移。
+function measureScrollbar() {
+  const html = document.documentElement
+  if (!document.querySelector('dialog[open]')) {
+    html.style.setProperty('--scrollbar', `${window.innerWidth - html.clientWidth}px`)
+  }
+}
+measureScrollbar()
+window.addEventListener('resize', measureScrollbar)
 for (const form of [$('#choice'), $('#correction')]) {
   hint(form)
   form.querySelector('.choices').onchange = () => hint(form)
 }
 
+function assetKind(asset) {
+  return { stock: '股票', etf: 'ETF', index: '指数' }[asset.kind] || asset.kind
+}
+
 function assetTitle(asset) {
-  const kind = { stock: '股票', etf: 'ETF', index: '指数' }[asset.kind] || asset.kind
-  return `${asset.name} · ${asset.market} ${asset.code} · ${kind} ${asset.currency}`
+  return `${asset.name} · ${asset.market} ${asset.code} · ${assetKind(asset)} ${asset.currency}`
 }
 
 function assetRange(asset) {
@@ -270,9 +337,15 @@ function card(entry) {
   if (first.occurred_at !== first.recorded_at) meta.push('补记')
   if (reviews) meta.push(`已复盘 ${reviews} 次`)
   if (entry.events.length > reviews + 1) meta.push('有更正')
-  wrap.append(node('small', meta.join(' · ')), node('h3', assetNames(current)))
-  if (current.instruments?.length) {
-    wrap.append(node('p', current.instruments.map(item => `${item.market} ${item.code} 生效于 ${item.valid_from}`).join('　'), 'instrument'))
+  const stamp = node('small', meta.join(' · '), 'stamp')
+  stamp.prepend(icon('clock', 15))
+  const assets = current.instruments || []
+  wrap.append(stamp, node('h3', [...assets.map(item => item.name), ...current.assets].join('、')))
+  for (const item of assets) {
+    const row = node('p', '', 'instrument')
+    row.append(node('b', item.name), node('span', `${item.market} ${item.code}`),
+      node('span', `${assetKind(item)} · ${item.currency}`), node('span', `${item.valid_from} 起`))
+    wrap.append(row)
   }
   const tags = node('div', '', 'tags')
   if (!$('#mask').checked) tags.append(node('span', stages[current.stage][0], 'tag'))
@@ -284,15 +357,21 @@ function card(entry) {
   wrap.append(tags)
   if (!$('#mask').checked) {
     wrap.append(node('blockquote', first.words))
-    if (plan(last)) wrap.append(node('p', `下次复查　${plan(last)}`, 'plan'))
+    if (plan(last)) {
+      const reminder = node('div', '', 'reminder')
+      reminder.append(icon('calendar', 16), node('p', `下次复查　${plan(last)}`, 'plan'))
+      wrap.append(reminder)
+    }
   }
   const actions = node('div', '', 'actions')
-  actions.append(button('查看详情', () => detail(entry)), button('定性复盘', () => review(entry), ''))
+  const start = button('定性复盘', () => review(entry), '')
+  start.append(icon('arrow', 16))
+  actions.append(button('查看详情', () => detail(entry)), start)
   wrap.append(actions)
   return wrap
 }
 
-function render() {
+function render(animate = false) {
   const shown = entries.filter(entry => {
     const { current, last, reviews, due } = summary(entry)
     const progress = { '': true, due, pending: plan(last), reviewed: reviews }
@@ -306,6 +385,11 @@ function render() {
   $('#records').replaceChildren(...shown.map(card))
   if (entries.length && !shown.length) {
     $('#records').append(node('p', '没有符合条件的记录。'), button('清除筛选', () => filters(true)))
+  }
+  if (animate) {
+    for (const [i, record] of [...$('#records').children].slice(0, 5).entries()) {
+      appear(record, 0, 9, 245, i * 26)
+    }
   }
 }
 
@@ -326,10 +410,11 @@ function filters(reset) {
     if (!reset && values.has(previous)) select.value = previous
   }
   if (reset) $('#progress').value = ''
-  render()
+  render(reset)
 }
 
 function openPanel(id, title, entry = null) {
+  const changing = sheet.open
   selected = entry
   for (const part of sheet.querySelectorAll('section, form, #saved')) part.hidden = part.id !== id
   $('#title').textContent = title
@@ -337,6 +422,7 @@ function openPanel(id, title, entry = null) {
   if (!sheet.open) sheet.showModal()
   sheet.scrollTop = 0
   $('#close').focus()
+  if (changing) appear($(`#${id}`), 12, 0)
 }
 
 function line(parent, label, value) {
@@ -376,6 +462,7 @@ function detail(entry) {
 function review(entry) {
   const first = entry.events[0]
   $('#review').reset()
+  $('#compare').replaceChildren()
   $('#before').hidden = false
   $('#after').hidden = true
   const context = $('#context')
@@ -411,6 +498,7 @@ $('#reveal').onclick = () => {
   if (last.kind === 'review') line(compare, '上次复查计划', plan(last) || '未安排')
   sheet.scrollTop = 0
   $('#close').focus()
+  appear($('#after'), 12, 0)
 }
 
 $('#amend').onclick = () => {
@@ -436,10 +524,12 @@ async function load({ reset = false, opening = false } = {}) {
   entries = data.entries
   lesson = data.practice
   $('#practice').hidden = !lesson
+  $('#try-example').hidden = !lesson
   $('#export').hidden = !!lesson
   // 初次绘制旧记录前就收起原决定，避免复盘前短暂显示答案。
   if (opening) $('#mask').checked = entries.length > 0
   filters(reset)
+  heading(document.body.dataset.view)
   $('#choice [type=submit]').disabled = false
   $('#export').disabled = false
 }
@@ -511,15 +601,14 @@ async function submit(event) {
 }
 
 for (const form of [formChoice, ...sheet.querySelectorAll('form')]) form.onsubmit = submit
-for (const select of document.querySelectorAll('#read .filters select, #mask')) select.onchange = render
+for (const select of document.querySelectorAll('#read .filters select, #mask')) select.onchange = () => render(true)
 $('#close').onclick = () => { if (!saving) sheet.close() }
 sheet.oncancel = event => { if (saving) event.preventDefault() }
-sheet.onclose = () => {
-  if (sheet.open) return
+afterClose(sheet, () => {
   selected = null
   for (const el of sheet.querySelectorAll('#events, #context, #compare, #warning, #saved')) el.replaceChildren()
   for (const form of sheet.querySelectorAll('form')) form.reset()
-}
+})
 $('#again').onclick = () => review(selected)
 $('#export').onclick = () => openPanel('backup', '导出所有记录')
 const pages = {
@@ -553,7 +642,7 @@ for (const tab of $('#workspace').children) tab.onclick = () => navigate(tab.id.
 $('#first').onclick = () => navigate('write')
 try {
   await load({ opening: true })
-  if (document.body.dataset.view === 'write') view(entries.length ? 'read' : 'write')
+  if (document.body.dataset.view === 'write') view(entries.length ? 'read' : 'write', false)
   await refreshOptions()
 } catch (error) {
   status.textContent = error.message

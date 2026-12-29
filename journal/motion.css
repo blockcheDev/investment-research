@@ -1,0 +1,73 @@
+/* 每次翻页只移动矢量场景的前后层，停下后不再重绘。 */
+.coast .sailboat, .coast .gulls, .coast .foothills, .coast .headland,
+.coast .trees, .coast .high-cloud, .coast .sunlight, .coast .reflection {
+  transition: transform .87s var(--ease);
+}
+.coast .sailboat { transform: translateX(var(--travel)) }
+.coast .reflection, .coast .sunlight { transform: translateX(calc(var(--travel) * -.37)) }
+.coast .high-cloud { transform: translateX(calc(var(--travel) * -.92)) }
+.coast .gulls { transform: translate(calc(var(--travel) * .6 + var(--flock-offset, 0px)),calc(var(--travel) * -.14)) }
+@media (max-width: 550px) { .coast { --flock-offset: 56px } }
+@media (max-width: 380px) { .coast { --flock-offset: 79px } }
+.coast .foothills { transform: translateX(calc(var(--travel) * -.1)) }
+.coast .headland { transform: translateX(calc(var(--travel) * -.22)) }
+.coast .trees { transform: translateX(calc(var(--travel) * -.39)) }
+.coast .hue { opacity: 0; transition: opacity .65s ease }
+[data-view=research] .coast .violet { opacity: .92 }
+[data-view=portfolio] .coast .azure { opacity: .84 }
+[data-view=scenario] .coast .apricot { opacity: .84 }
+@media (prefers-reduced-motion: no-preference) {
+  @starting-style {
+    .coast .sailboat { transform: translateX(-65px) }
+    .coast .sunlight { transform: translateY(23px) }
+    .coast .gulls { transform: translate(calc(35px + var(--flock-offset, 0px)),10px) }
+    .coast .high-cloud { transform: translateX(-20px) }
+  }
+}
+
+#workspace::before { transition: transform .43s cubic-bezier(.22,.88,.22,1) }
+.switch input::after { transition: transform .24s var(--ease) }
+.choices label, .choices svg, #choice > details summary::after, input, select, textarea, button {
+  transition: color .16s, border-color .18s, background-color .2s, box-shadow .22s, transform .23s var(--ease);
+}
+.choices label:has(:checked) svg { transform: translateY(-1px) scale(1.08) }
+#records .actions button .icon { transition: transform .25s var(--ease) }
+@media (hover: hover) and (pointer: fine) {
+  button:enabled:hover:not(#workspace button, .danger) { transform: translateY(-1px) }
+  .choices label:not(:has(:checked)):hover { background: #f7faff; color: #2e50ae; border-color: #b7caff }
+  #records .actions button:hover .icon { transform: translateX(3px) }
+  :is(input:not([type=checkbox],[type=radio]), select, textarea):enabled:not(:focus):hover { border-color: #a5b7d6 }
+}
+button:enabled:active, .choices label:active { transform: scale(.975) !important; transition-duration: .09s }
+@keyframes reveal {
+  from { opacity: .05; transform: translateY(7px) }
+  to { opacity: 1; transform: translateY(0) }
+}
+details[open] > :not(summary), .selected-links > div, #when, #status:not(:empty), .error:not(:empty),
+dialog[open] > :is(.pf-diff, .pf-history, .pf-pair), .event {
+  animation: reveal .27s var(--ease) backwards;
+}
+dialog {
+  opacity: 0; transform: translateY(16px) scale(.975);
+  transition: opacity .16s ease-out, transform .17s ease-in, display .17s allow-discrete, overlay .17s allow-discrete;
+}
+dialog[open] { opacity: 1; transform: none; transition: opacity .2s, transform .32s var(--ease) }
+dialog:not([open]) { pointer-events: none }
+dialog::backdrop {
+  opacity: 0;
+  transition: opacity .17s, display .17s allow-discrete, overlay .17s allow-discrete;
+}
+dialog[open]::backdrop { opacity: 1 }
+@starting-style {
+  dialog[open] { opacity: 0; transform: translateY(24px) scale(.96) }
+  dialog[open]::backdrop { opacity: 0 }
+}
+@media (max-width: 760px) {
+  dialog { margin: auto auto 0; border-radius: 21px 21px 0 0; width: min(100%, 580px); max-width: 100%; padding-bottom: max(18px, env(safe-area-inset-bottom)); transform: translateY(100%) }
+  dialog[open] { transform: none; transition: opacity .19s, transform .37s var(--ease) }
+  @starting-style { dialog[open] { opacity: .6; transform: translateY(100%) } }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after, dialog::backdrop { transition: none !important; animation: none !important }
+  button:enabled:hover, button:enabled:active, .choices label:active, #records .actions button:hover .icon { transform: none !important }
+}
