@@ -14,6 +14,9 @@
 *.sqlite
 *.sqlite3
 *.sqlite-*
+*.sqlite3-*
+investment-journal-*.json
+.investment-research/
 *.db
 *.db-*
 *.log
@@ -41,6 +44,7 @@
 *.jpg
 *.png
 !docs/preview.png
+!docs/journal-preview.png
 *.webp
 *.heic
 

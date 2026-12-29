@@ -1,0 +1,123 @@
+:root {
+  --green: #126554;
+  --muted: #526b65;
+  --light: #eef6f1;
+  --line: #dce6e1;
+  --warn: #9d321e;
+  font: 15px/1.6 system-ui, "PingFang SC", "Microsoft YaHei", sans-serif;
+  color: #192f2c;
+  background: #f5f8f5;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+* { box-sizing: border-box; min-width: 0 }
+[hidden], :is(#status, .error):empty, nav, #first { display: none }
+body, h1, h2, h3, p, fieldset, legend, blockquote { margin: 0 }
+body { max-width: 1112px; margin: auto; padding: 0 32px }
+h1, h2 { font-size: 20px }
+h3 { font-size: 17px; margin-top: 5px }
+small, label span, summary span, #count, footer { font-size: 13px; color: var(--muted); font-weight: 400 }
+small { display: block; margin-top: 4px }
+footer { text-align: center; padding: 22px 0 }
+.line, .brand, .tick, .row, .actions, .tags, label.date, .choices label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.line, label.date { justify-content: space-between }
+header { min-height: 80px }
+.brand { font-weight: 750; font-size: 21px; letter-spacing: .05em }
+.tag { font-size: 13px; color: var(--green); background: #e2f2e9; border-radius: 7px; padding: 3px 9px; font-weight: 500 }
+.topic { background: #eef3f9; color: #315c84 }
+.due { background: #fff3d9; color: #7f5017 }
+main { display: grid; grid-template-columns: 1fr 1.02fr; gap: 18px; align-items: start }
+.paper, dialog { background: #fff; border: 1px solid var(--line); border-radius: 18px; padding: 21px 24px; box-shadow: 0 3px 8px #16373404 }
+fieldset, legend { padding: 0; border: 0 }
+fieldset, details, label:not(.tick, .choices label), .primary, .actions, .row { margin-top: 14px }
+label, legend, summary { font-weight: 600 }
+label { display: block }
+.tick { font-size: 14px; font-weight: 500; color: var(--muted) }
+input, select, textarea, button {
+  font: inherit;
+  font-weight: 400;
+  border: 1px solid #b6ccc4;
+  border-radius: 9px;
+  padding: 9px 11px;
+  color: inherit;
+  background: #fff;
+  max-width: 100%;
+}
+select, input:not([type=radio], [type=checkbox]), textarea { display: block; width: 100%; margin-top: 5px; font-size: 16px }
+label.date input[type=date] { width: auto; flex: 0 1 58%; margin-top: 0 }
+textarea { resize: vertical; line-height: 1.5 }
+input::placeholder, textarea::placeholder { color: #637973; font-size: 14px }
+input:is([type=radio], [type=checkbox]) { margin: 0; accent-color: var(--green); width: 16px; height: 16px; flex: none }
+input:is([type=radio], [type=checkbox]), .tick, button, select, summary, .choices label { cursor: pointer }
+.choices { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; margin-top: 6px }
+.choices label { font-size: 14px; font-weight: 500; justify-content: center; padding: 9px; border: 1px solid var(--line); border-radius: 9px }
+.choices label:has(:checked) { border-color: var(--green); background: var(--light); color: var(--green) }
+button { font-size: 14px; line-height: 1.4; color: white; font-weight: 600; padding: 10px 14px; background: var(--green); border: 1px solid transparent }
+button:hover { background: #114f44 }
+button:disabled { opacity: .55; cursor: default }
+.soft { background: white; border-color: var(--line); color: var(--green) }
+.soft:hover { background: var(--light) }
+.primary { width: 100%; padding: 13px; font-size: 16px }
+.danger { color: var(--warn); margin-right: auto; background: transparent }
+.danger:hover { background: #fff0e8 }
+.destroy { background: var(--warn) }
+.destroy:hover { background: #782313 }
+:focus-visible { outline: 3px solid #498cbe; outline-offset: 3px }
+details { border-block: 1px solid var(--line); padding-block: 12px }
+summary { color: var(--green); font-size: 14px }
+#records, #read { display: grid; gap: 14px }
+#records > button { justify-self: start }
+.row select { flex: 1; padding: 8px 6px; font-size: 14px; margin-top: 0 }
+.tags { flex-wrap: wrap; margin-top: 8px }
+.tags:empty { display: none }
+article p, blockquote, #saved { white-space: pre-wrap }
+blockquote, .plan { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden }
+blockquote { margin: 14px 0; border-left: 3px solid #acd2be; padding-left: 12px }
+.plan, #status { border-radius: 9px; padding: 10px 13px; background: var(--light); color: #214f43; font-size: 14px }
+#status { margin-bottom: 14px; border: 1px solid #b6dace }
+.actions { justify-content: flex-end; flex-wrap: wrap }
+#empty { text-align: center; padding: 48px 0; color: var(--muted); font-size: 14px }
+#empty h3 { color: #26473f; margin: 10px 0 6px }
+dialog { width: min(560px, 96vw); max-height: 88vh; max-height: 88dvh; color: inherit; overscroll-behavior: contain }
+dialog::backdrop { background: #0b27226b }
+dialog .line { padding-bottom: 12px; border-bottom: 1px solid var(--line); margin-bottom: 14px }
+.event { border-bottom: 1px solid var(--line); padding-bottom: 16px; margin: 16px 0 }
+.event small, #context small { margin-top: 12px; color: var(--green) }
+.event h3 + small { margin: 0; color: var(--muted) }
+.error { color: var(--warn); margin-top: 14px }
+@media (max-width: 960px) {
+  body { padding-inline: 16px }
+  .paper, dialog { padding: 18px }
+  main { gap: 14px }
+}
+@media (max-width: 760px) {
+  body { max-width: 610px; padding: 0 12px }
+  header { min-height: 64px }
+  .brand { font-size: 18px; gap: 6px }
+  .brand svg { width: 29px }
+  .tag { font-size: 12px; padding: 3px 7px }
+  nav { display: flex; gap: 5px; background: #e5eee9; border-radius: 12px; padding: 4px; margin-bottom: 12px }
+  nav button { flex: 1; background: #fff; color: var(--green) }
+  nav button[aria-pressed=false] { background: transparent; color: var(--muted) }
+  main { display: block }
+  [data-view=write] #read, [data-view=read] #write { display: none }
+  #first { display: inline-block; margin-top: 12px }
+  .paper, dialog { padding: 15px; border-radius: 14px }
+  h1, h2 { font-size: 18px }
+  .row { gap: 5px; flex-wrap: wrap }
+  .row select { padding: 10px 2px; min-width: 83px }
+  button { padding: 10px 12px }
+  .actions button { flex-grow: 1 }
+}
+@media (max-width: 380px) {
+  body { padding: 0 8px; font-size: 14px }
+  .paper, dialog { padding: 12px }
+  h1, h2 { font-size: 16px }
+  .actions, .choices, .tick { gap: 4px }
+  button { padding: 10px 8px }
+  .row select { font-size: 13px }
+}

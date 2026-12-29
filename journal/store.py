@@ -1,0 +1,180 @@
+"""一次选择对应一条时间线。更正与复盘只追加，整条删除须确认。"""
+
+from contextlib import closing
+from datetime import date, datetime, timezone
+import json
+import os
+from pathlib import Path
+import secrets
+import sqlite3
+import stat
+import unicodedata
+
+
+ROOT = Path(__file__).resolve().parents[1]
+STAGES = ("thought", "hold", "intent", "order")
+
+
+class Invalid(ValueError):
+    """可以直接向使用者解释的输入问题。"""
+
+
+def private_directory(path):
+    path = Path(path).expanduser()
+    if path.is_symlink() or path.resolve().is_relative_to(ROOT):
+        raise Invalid("请选择源码目录外的本机专用目录，不能使用符号链接。")
+    path = path.resolve()
+    path.mkdir(mode=0o700, parents=True, exist_ok=True)
+    info = path.stat()
+    if os.name == "posix" and (info.st_uid != os.getuid() or info.st_mode & 0o077):
+        raise Invalid("数据目录须归当前用户独享。请指定一个尚未创建的子目录。")
+    return path
+
+
+def text(data, key, *, required=False, limit=4000):
+    value = data.get(key, "")
+    if not isinstance(value, str) or "\x00" in value or len(value) > limit:
+        raise Invalid(f"请使用不超过 {limit} 字的文字。")
+    if not value.strip():
+        if required:
+            raise Invalid("必填内容不能只含空白。")
+        return ""
+    return value  # 原话的换行和前后空格也要保留。
+
+
+def labels(data, key):
+    values = data.get(key, [])
+    if not isinstance(values, list) or len(values) > 20:
+        raise Invalid("标的和主题各最多 20 项。")
+    result = []
+    for value in values:
+        if not isinstance(value, str):
+            raise Invalid("请检查标的或主题。")
+        value = value.strip()
+        if key == "assets":
+            value = unicodedata.normalize("NFKC", value).upper()
+        if not 1 <= len(value) <= 80 or any(c in value for c in "\x00\n\r,，、"):
+            raise Invalid("每个标的或主题限 1 到 80 字，用逗号或顿号分开。")
+        if value not in result:
+            result.append(value)
+    if key == "assets" and not result:
+        raise Invalid("请至少填写一个标的。")
+    return result
+
+
+def occurrence(value, now):
+    if not value:
+        return now
+    try:
+        instant = datetime.fromisoformat(value.replace("Z", "+00:00"))
+        if instant.tzinfo is None:
+            raise ValueError
+        instant = instant.astimezone(timezone.utc)
+    except (ValueError, OverflowError):
+        raise Invalid("发生时间须包含时区。") from None
+    if instant > now:
+        raise Invalid("发生时间不能晚于现在。未来的计划请填写复查日期。")
+    return instant
+
+
+def event(kind, data):
+    now = datetime.now(timezone.utc)
+    item = {"kind": kind, "recorded_at": now.isoformat()}
+    item["next_check"] = text(data, "next_check")
+    day = item["check_date"] = text(data, "check_date")
+    try:
+        if day and date.fromisoformat(day).isoformat() != day:
+            raise ValueError
+    except ValueError:
+        raise Invalid("请检查复查日期。") from None
+
+    if kind in ("choice", "correction"):
+        if data.get("stage") not in STAGES:
+            raise Invalid("请选择记录阶段。")
+        item.update(stage=data["stage"], assets=labels(data, "assets"), topics=labels(data, "topics"))
+        if kind == "choice":
+            item["occurred_at"] = occurrence(text(data, "occurred_at"), now).isoformat()
+            item["words"] = text(data, "words", required=True)
+            for field in ("alternatives", "materials", "suggestion"):
+                item[field] = text(data, field)
+        else:
+            item["note"] = text(data, "note", required=True)
+    elif kind == "review":
+        if data.get("awareness") not in ("known", "unknown", "unsure"):
+            raise Invalid("请选择复盘前是否知道结果。")
+        item["awareness"] = data["awareness"]
+        item["rethink"] = text(data, "rethink", required=True)
+        item["execution"] = text(data, "execution")
+        item["conclusion"] = text(data, "conclusion", required=True)
+    else:
+        raise Invalid("未知的记录类型。")
+    if data.keys() - item.keys() or {"kind", "recorded_at"} & data.keys():
+        raise Invalid("记录中包含不支持的字段。")
+    return item
+
+
+class Journal:
+    def __init__(self, directory):
+        self.directory = private_directory(directory)
+        self.path = self.directory / "journal.sqlite3"
+        try:
+            os.close(os.open(self.path, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600))
+        except FileExistsError:
+            info = self.path.lstat()
+            if not stat.S_ISREG(info.st_mode) or info.st_nlink != 1 or (
+                os.name == "posix" and (info.st_uid != os.getuid() or info.st_mode & 0o077)
+            ):
+                raise Invalid("请使用仅当前用户可读写的独立数据库文件。") from None
+        with closing(self.connect()) as db:
+            db.execute("""CREATE TABLE IF NOT EXISTS events (
+                seq INTEGER PRIMARY KEY, entry TEXT NOT NULL, body TEXT NOT NULL
+            )""")
+            db.execute("CREATE INDEX IF NOT EXISTS timeline ON events(entry)")
+
+    def connect(self):
+        # 仅打开已按私有权限创建的文件。运行中移走数据库时不要自动建空库。
+        db = sqlite3.connect(self.path.as_uri() + "?mode=rw", uri=True)
+        db.execute("PRAGMA secure_delete = ON")
+        db.execute("PRAGMA temp_store = MEMORY")
+        return db
+
+    def entries(self):
+        timelines = {}
+        with closing(self.connect()) as db:
+            for key, body in db.execute("SELECT entry, body FROM events ORDER BY seq"):
+                timelines.setdefault(key, []).append(json.loads(body))
+        return [{"id": key, "events": events} for key, events in reversed(timelines.items())]
+
+    def change(self, action, data):
+        data = data.copy()
+        key = secrets.token_hex(16)
+        with closing(self.connect()) as db, db:
+            # 版本核验和写入放在同一事务里，避免旧页面删掉刚追加的内容。
+            db.execute("BEGIN IMMEDIATE")
+            if action != "choice":
+                key = data.pop("id", None)
+                version = data.pop("version", None)
+                if not isinstance(key, str) or type(version) is not int or version < 1:
+                    raise Invalid("请先选择已有记录。")
+                count, = db.execute("SELECT count(*) FROM events WHERE entry=?", (key,)).fetchone()
+                if count != version:
+                    raise Invalid("这笔记录已更改或删除。请刷新后核对。")
+            if action == "delete":
+                if data != {"confirm": "删除"}:
+                    raise Invalid("请输入“删除”确认。")
+                db.execute("DELETE FROM events WHERE entry=?", (key,))
+            else:
+                body = json.dumps(event(action, data), ensure_ascii=False)
+                db.execute("INSERT INTO events(entry, body) VALUES (?, ?)", (key, body))
+        return {"id": key}
+
+    def export(self):
+        entries = self.entries()
+        now = datetime.now(timezone.utc)
+        archive = {"format": "investment-research/1", "exported_at": now.isoformat(), "entries": entries}
+        path = self.directory / f"investment-journal-{now:%Y%m%d-%H%M%SZ}-{secrets.token_hex(3)}.json"
+        fd = os.open(path, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600)
+        with os.fdopen(fd, "w", encoding="utf-8") as output:
+            json.dump(archive, output, indent=2, ensure_ascii=False)
+            output.write("\n")
+        return {"file": str(path), "count": len(entries)}

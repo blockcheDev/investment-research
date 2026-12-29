@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>投资手记 · 本机版</title>
+  <link rel="stylesheet" href="/style.css">
+  <script defer src="/app.js"></script>
+</head>
+<body data-view="write" spellcheck="false">
+  <header class="line">
+    <div class="brand">
+      <svg viewBox="0 0 36 36" width="34" height="34" aria-hidden="true">
+        <rect width="36" height="36" rx="10" fill="#126554"/>
+        <path d="M10 9v18h16M15 10h10M15 15h6" fill="none" stroke="white" stroke-width="2.2" stroke-linecap="round"/>
+        <path d="M15 23l4-4 3 2 5-6" fill="none" stroke="#f8d58e" stroke-width="2.2" stroke-linecap="round"/>
+      </svg>
+      投资手记 <span class="tag">仅本机</span>
+    </div>
+    <button id="export" class="soft" disabled>导出 JSON</button>
+  </header>
+  <noscript>请启用 JavaScript 后，使用终端显示的完整链接打开。</noscript>
+  <p id="status" role="status"></p>
+  <nav aria-label="切换页面">
+    <button id="write-tab" aria-pressed="true">记一笔</button>
+    <button id="read-tab" aria-pressed="false">回看记录</button>
+  </nav>
+  <main>
+    <section class="paper" id="write">
+      <form id="choice" autocomplete="off">
+        <div class="line">
+          <h1>记一次选择</h1>
+          <label class="tick"><input id="late" type="checkbox">事后补记</label>
+        </div>
+        <label hidden id="when">发生时间（本地）<input type="datetime-local" name="occurred_at" disabled></label>
+        <div class="identity"></div>
+        <label>我的原话<textarea required name="words" maxlength="4000" rows="3" placeholder="我当时怎么想？最在意什么？"></textarea></label>
+        <details>
+          <summary>备选、公开资料与整理建议 <span>选填</span></summary>
+          <label>当时的备选<textarea name="alternatives" maxlength="4000" rows="2" placeholder="还可以怎么做？各有什么代价？"></textarea></label>
+          <label>公开资料摘录<textarea name="materials" maxlength="4000" rows="2" placeholder="手动写下当时能看到的内容、出处和日期"></textarea></label>
+          <label>整理建议<textarea name="suggestion" maxlength="4000" rows="2" placeholder="与我的原话分开保存，不会自动采纳"></textarea></label>
+        </details>
+        <div class="next"></div>
+        <p class="error" role="alert"></p>
+        <button class="primary" type="submit" disabled>保存到本机</button>
+      </form>
+    </section>
+    <section id="read" aria-labelledby="history-title">
+      <div class="filters paper">
+        <div class="line">
+          <h2 id="history-title">回看记录 <span id="count"></span></h2>
+          <label class="tick"><input id="mask" type="checkbox">隐藏决定</label>
+        </div>
+        <div class="row">
+          <select id="topic" aria-label="按主题筛选"></select>
+          <select id="asset" aria-label="按标的筛选"></select>
+          <select id="progress" aria-label="按复查进度筛选">
+            <option value="">全部进度</option>
+            <option value="due">已到期</option>
+            <option value="pending">有复查计划</option>
+            <option value="reviewed">已复盘</option>
+          </select>
+        </div>
+      </div>
+      <div id="records"></div>
+      <div id="empty" hidden>
+        <svg width="148" height="110" viewBox="0 0 148 110" aria-hidden="true">
+          <circle cx="100" cy="39" r="31" fill="#f8d58e"/>
+          <path d="M8 81Q45 40 77 64T143 81V92H8Z" fill="#c1dfce"/>
+          <path d="M16 31Q43 22 72 35Q94 24 125 31V87Q101 80 72 93Q42 80 16 87Z" fill="#fff" stroke="#397568" stroke-width="3"/>
+          <path d="M72 35V91M29 46Q44 43 61 49M29 59Q44 56 61 62M29 72Q44 69 56 74M84 70L95 55L102 60L115 40" fill="none" stroke="#579684" stroke-width="3" stroke-linecap="round"/>
+        </svg>
+        <h3>从一次选择开始</h3>
+        <p>同一次决定可以包含多个标的。<br>即使主动等待，也可以回来复盘。</p>
+        <button id="first" class="soft">写下第一笔</button>
+      </div>
+    </section>
+  </main>
+  <footer>手记仅保存在本机。这里不下单、不接入行情，也不会发送提醒。</footer>
+
+  <datalist id="assets"></datalist>
+  <datalist id="topics"></datalist>
+  <template id="identity">
+    <label>标的<input name="assets" list="assets" required placeholder="例如，风屿机电、海风 ETF"></label>
+    <small>多项用顿号隔开。建议沿用同一标识，例如 市场/品种/代码。</small>
+    <label>主题 <span>选填</span><input name="topics" list="topics" placeholder="例如，海上风电、设备交付"></label>
+    <fieldset>
+      <legend>当时到了哪一步？</legend>
+      <div class="choices">
+        <label><input type="radio" name="stage" value="thought" checked>只是想法</label>
+        <label><input type="radio" name="stage" value="hold">决定不动</label>
+        <label><input type="radio" name="stage" value="intent">交易意向</label>
+        <label><input type="radio" name="stage" value="order">已下委托</label>
+      </div>
+      <small class="stage-hint" aria-live="polite"></small>
+    </fieldset>
+  </template>
+  <template id="next">
+    <label>下次复查 <span>选填</span><textarea name="next_check" maxlength="4000" rows="2" placeholder="什么变化会让我重新判断？"></textarea></label>
+    <label class="date">复查日期 <input type="date" name="check_date"></label>
+  </template>
+
+  <dialog aria-labelledby="title">
+    <div class="line">
+      <h2 id="title"></h2>
+      <button class="soft" id="close" aria-label="关闭">关闭</button>
+    </div>
+    <section id="detail" hidden>
+      <div id="events"></div>
+      <div class="actions">
+        <button class="danger" id="remove">删除</button>
+        <button class="soft" id="amend">追加更正</button>
+        <button id="again">定性复盘</button>
+      </div>
+    </section>
+    <form hidden id="correction" autocomplete="off">
+      <p>本次更正会单独留存。筛选和复查计划将采用下面的内容。</p>
+      <label>更正说明<textarea name="note" maxlength="4000" rows="3" required placeholder="哪处要改？为什么？原话仍会保留。"></textarea></label>
+      <div class="identity"></div>
+      <div class="next"></div>
+      <button type="submit" class="primary">保存更正</button>
+    </form>
+    <form hidden id="review" autocomplete="off">
+      <div id="before">
+        <div id="context"></div>
+        <label>复盘前是否已知结果？
+          <select name="awareness" required>
+            <option value="">请选择</option>
+            <option value="known">已知结果</option>
+            <option value="unknown">未知结果</option>
+            <option value="unsure">不确定</option>
+          </select>
+        </label>
+        <label>按当时的信息，今天会怎么选？<textarea name="rethink" maxlength="4000" rows="3" required placeholder="先独立写下判断和依据，再看原决定。"></textarea></label>
+        <button type="button" id="reveal" class="primary">对照原决定</button>
+      </div>
+      <div id="after" hidden>
+        <div id="compare"></div>
+        <label>实际执行 <span>选填</span><textarea name="execution" maxlength="4000" rows="2" placeholder="发生了什么？无法确认可留空。"></textarea></label>
+        <label>这次复盘的结论<textarea name="conclusion" maxlength="4000" rows="3" required placeholder="哪些依据仍成立？还有什么没核实？"></textarea></label>
+        <div class="next"></div>
+        <small>留空表示本轮复查结束。之前的计划仍可在详情中查看。</small>
+        <button type="submit" class="primary">保存复盘</button>
+      </div>
+    </form>
+    <form hidden id="delete" autocomplete="off">
+      <p id="warning"></p>
+      <label>输入“删除”确认<input name="confirm" pattern="删除" required></label>
+      <button type="submit" class="primary destroy">永久删除这笔记录</button>
+    </form>
+    <form hidden id="backup" autocomplete="off">
+      <p>所有记录、原话、更正和复盘将写入数据目录中的明文 JSON 文件。请妥善保管，删除手记不会删除导出副本。</p>
+      <button type="submit" class="primary">确认导出全部记录</button>
+    </form>
+    <p id="saved" hidden></p>
+    <p class="error" role="alert"></p>
+  </dialog>
+</body>
+</html>
