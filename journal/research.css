@@ -1,0 +1,45 @@
+#research .rb-tools, #research .rb-columns { display: grid; gap: 18px }
+#research .rb-tools { grid-template-columns: 1fr auto; gap: 8px; margin-bottom: 14px }
+#research .rb-tools input { margin: 0 }
+#research .rb-tabs { display: none }
+#research .rb-columns { grid-template-columns: 1fr 1fr }
+#research .rb-columns .line { margin: 0 2px 12px }
+#research h2 span { color: var(--muted); font-size: 15px; font-weight: 400 }
+#research .rb-list { display: grid; gap: 14px }
+#research .rb-empty { color: var(--muted); text-wrap: pretty }
+#research .rb-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 5px 10px }
+#research .rb-meta small { margin: 0 }
+#research .rb-off { color: var(--muted); background: #edf0ee }
+#research .rb-pending { margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--line) }
+#research .rb-text h3 { margin: 7px 0 4px }
+#research .rb-text p { white-space: pre-wrap }
+#research .rb-text small { margin-top: 10px; color: var(--green) }
+#research .rb-text details { margin-top: 3px; padding: 0; border: 0 }
+#research .rb-excerpt:has(+ details[open]) { display: none }
+#research .rb-note, #research .rb-status:not(:empty) {
+  padding: 10px 12px;
+  background: var(--light);
+  border-radius: 9px;
+  color: var(--green);
+  font-size: 14px;
+}
+#research .rb-note { margin-top: 16px }
+#research :is(.rb-status:not(:empty), .error:not(:empty)) { margin-bottom: 14px }
+#research dialog fieldset { margin-top: 0 }
+#research dialog .rb-text { margin: 8px 0 16px }
+#research dialog :is(.rb-text, details) + small { border-top: 1px solid var(--line); padding-top: 12px }
+#research .actions { gap: 6px }
+#research .actions button { padding: 10px }
+#research .actions button:first-child { margin-right: auto }
+#research .actions .danger { margin-right: 0 }
+@media (max-width: 760px) {
+  #research .rb-columns { display: block }
+  #research .rb-tabs { display: flex; gap: 7px; margin-bottom: 16px }
+  #research .rb-tabs button { flex: 1 }
+  #research .rb-tabs [aria-pressed=true] { border-color: var(--green); background: var(--light) }
+  #research [data-show=topic] .rb-rule, #research [data-show=rule] .rb-topic { display: none }
+  #research .rb-columns h2 span { display: none }
+  #research .actions { display: grid; grid-template-columns: repeat(2, 1fr) }
+  #research .actions button { width: 100% }
+  #research .actions button:last-child:nth-child(odd) { grid-column: 1 / -1 }
+}

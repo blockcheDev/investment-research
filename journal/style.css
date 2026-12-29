@@ -11,7 +11,8 @@
   overflow-wrap: anywhere;
 }
 * { box-sizing: border-box; min-width: 0 }
-[hidden], :is(#status, .error):empty, nav, #first { display: none }
+[hidden] { display: none !important }
+:is(#status, .error):empty, #first, #read-tab, #write-tab span:first-child { display: none }
 body, h1, h2, h3, p, fieldset, legend, blockquote { margin: 0 }
 body { max-width: 1112px; margin: auto; padding: 0 32px }
 h1, h2 { font-size: 20px }
@@ -25,7 +26,28 @@ footer { text-align: center; padding: 22px 0 }
   gap: 8px;
 }
 .line, label.date { justify-content: space-between }
-header { min-height: 80px }
+body > header { min-height: 75px }
+#workspace { display: flex; gap: 4px; padding-bottom: 10px; margin-bottom: 18px; border-bottom: 1px solid var(--line) }
+#workspace button { background: transparent; color: var(--muted); padding: 10px 20px }
+#workspace button:hover { background: #e5eee9 }
+#workspace button[aria-pressed=true] { color: #fff; background: var(--green) }
+#practice { display: flex; gap: 12px; flex-wrap: wrap; justify-content: space-between; align-items: center; padding: 12px 16px; margin-bottom: 16px; font-size: 14px; background: #fff5dc; border: 1px solid #efdfb9; border-radius: 13px; color: #71481a }
+#practice > div { flex: 1 1 310px }
+[data-view=scenario] #try-example { display: none }
+.field-name { font-size: inherit; font-weight: inherit; color: inherit }
+.selected-links { display: grid; gap: 6px; margin-top: 6px }
+.selected-links:empty { display: none }
+.selected-links > div { display: flex; align-items: center; gap: 8px; padding: 7px 8px 7px 12px; border-radius: 9px; background: var(--light); font-size: 14px }
+.selected-links > div > div { flex: 1 }
+.selected-links small { margin-top: 0; white-space: pre-wrap }
+.selected-links details { margin: 3px 0 0; padding: 0; border: 0 }
+.selected-links summary { font-size: 13px }
+.selected-links details small { margin-top: 5px }
+.selected-links button { padding: 7px; font-size: 13px; flex: none }
+.selected-links .stale, .late-note { background: #fff1df; color: #893517 }
+#context p { white-space: pre-wrap }
+#read .instrument { font-size: 13px; margin-top: 4px; color: var(--muted) }
+#records h3 { margin-bottom: 0 }
 .brand { font-weight: 750; font-size: 21px; letter-spacing: .05em }
 .tag { font-size: 13px; color: var(--green); background: #e2f2e9; border-radius: 7px; padding: 3px 9px; font-weight: 500 }
 .topic { background: #eef3f9; color: #315c84 }
@@ -96,13 +118,14 @@ dialog .line { padding-bottom: 12px; border-bottom: 1px solid var(--line); margi
 }
 @media (max-width: 760px) {
   body { max-width: 610px; padding: 0 12px }
-  header { min-height: 64px }
+  body > header { min-height: 64px }
   .brand { font-size: 18px; gap: 6px }
   .brand svg { width: 29px }
   .tag { font-size: 12px; padding: 3px 7px }
-  nav { display: flex; gap: 5px; background: #e5eee9; border-radius: 12px; padding: 4px; margin-bottom: 12px }
-  nav button { flex: 1; background: #fff; color: var(--green) }
-  nav button[aria-pressed=false] { background: transparent; color: var(--muted) }
+  #workspace { display: grid; grid-template-columns: .85fr 1.15fr .85fr 1.15fr; gap: 2px; background: #e5eee9; border-radius: 12px; padding: 4px; margin-bottom: 12px; border: 0 }
+  #workspace button { padding: 11px 0; font-size: 14px }
+  #read-tab, #write-tab span:first-child { display: block }
+  #write-tab span:last-child { display: none }
   main { display: block }
   [data-view=write] #read, [data-view=read] #write { display: none }
   #first { display: inline-block; margin-top: 12px }

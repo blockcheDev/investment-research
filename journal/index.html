@@ -5,7 +5,10 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>投资手记 · 本机版</title>
   <link rel="stylesheet" href="/style.css">
-  <script defer src="/app.js"></script>
+  <link rel="stylesheet" href="/portfolio.css">
+  <link rel="stylesheet" href="/research.css">
+  <link rel="stylesheet" href="/scenario.css">
+  <script type="module" src="/app.js"></script>
 </head>
 <body data-view="write" spellcheck="false">
   <header class="line">
@@ -20,12 +23,18 @@
     <button id="export" class="soft" disabled>导出 JSON</button>
   </header>
   <noscript>请启用 JavaScript 后，使用终端显示的完整链接打开。</noscript>
-  <p id="status" role="status"></p>
-  <nav aria-label="切换页面">
-    <button id="write-tab" aria-pressed="true">记一笔</button>
-    <button id="read-tab" aria-pressed="false">回看记录</button>
+  <nav id="workspace" aria-label="切换页面">
+    <button id="write-tab" aria-pressed="true" aria-controls="write"><span>记一笔</span><span>手记与复盘</span></button>
+    <button id="read-tab" aria-pressed="false" aria-controls="read">回看记录</button>
+    <button id="research-tab" aria-pressed="false" aria-controls="research">研究簿</button>
+    <button id="portfolio-tab" aria-pressed="false" aria-controls="portfolio">持仓核对</button>
   </nav>
-  <main>
+  <div id="practice" hidden>
+    <div><strong>虚构练习 · 正常退出后清空</strong><p>试算一起涨跌的代价，再对照手记里的旧资料和研究簿的新判断。请勿填入个人数据。</p></div>
+    <button id="try-example">试算各减一半</button>
+  </div>
+  <p id="status" role="status"></p>
+  <main id="journal">
     <section class="paper" id="write">
       <form id="choice" autocomplete="off">
         <div class="line">
@@ -34,6 +43,11 @@
         </div>
         <label hidden id="when">发生时间（本地）<input type="datetime-local" name="occurred_at" disabled></label>
         <div class="identity"></div>
+        <div class="picker" id="references" hidden>
+          <label>研究与规则 <span>保存所选版本</span><select class="add" aria-label="选择当时的研究或已启用规则"></select></label>
+          <div class="selected-links"></div>
+          <small class="late-note" hidden>事后补记不引用现在的版本。请移除已选内容。</small>
+        </div>
         <label>我的原话<textarea required name="words" maxlength="4000" rows="3" placeholder="我当时怎么想？最在意什么？"></textarea></label>
         <details>
           <summary>备选、公开资料与整理建议 <span>选填</span></summary>
@@ -77,13 +91,20 @@
       </div>
     </section>
   </main>
-  <footer>手记仅保存在本机。这里不下单、不接入行情，也不会发送提醒。</footer>
+  <section id="research" hidden aria-label="研究簿"></section>
+  <section id="portfolio" hidden aria-label="持仓核对"></section>
+  <section id="scenario" hidden aria-label="情景比较"></section>
+  <footer>数据仅保存在本机。访客看不到记录。这里不下单、不接入行情，也不会发送提醒。</footer>
 
   <datalist id="assets"></datalist>
   <datalist id="topics"></datalist>
   <template id="identity">
-    <label>标的<input name="assets" list="assets" required placeholder="例如，风屿机电、海风 ETF"></label>
-    <small>多项用顿号隔开。建议沿用同一标识，例如 市场/品种/代码。</small>
+    <div class="picker asset-picker" hidden>
+      <label>标的库 <span>按市场、品种和代码区分</span><select class="add" aria-label="选择标的库中的标的"></select></label>
+      <div class="selected-links"></div>
+    </div>
+    <label><span class="field-name">标的</span><input name="assets" list="assets" required placeholder="例如，风屿机电、海风 ETF"></label>
+    <small>多项用顿号隔开。手填名称只作标签，不自动匹配持仓。</small>
     <label>主题 <span>选填</span><input name="topics" list="topics" placeholder="例如，海上风电、设备交付"></label>
     <fieldset>
       <legend>当时到了哪一步？</legend>
@@ -101,7 +122,7 @@
     <label class="date">复查日期 <input type="date" name="check_date"></label>
   </template>
 
-  <dialog aria-labelledby="title">
+  <dialog id="entry-sheet" aria-labelledby="title">
     <div class="line">
       <h2 id="title"></h2>
       <button class="soft" id="close" aria-label="关闭">关闭</button>
@@ -150,7 +171,7 @@
       <button type="submit" class="primary destroy">永久删除这笔记录</button>
     </form>
     <form hidden id="backup" autocomplete="off">
-      <p>所有记录、原话、更正和复盘将写入数据目录中的明文 JSON 文件。请妥善保管，删除手记不会删除导出副本。</p>
+      <p>全部手记、引用的资料、研究簿、规则历史、标的库和各账户的持仓历史将写入本机数据目录中的明文 JSON 文件。请妥善保管，删除记录不会删除导出副本。</p>
       <button type="submit" class="primary">确认导出全部记录</button>
     </form>
     <p id="saved" hidden></p>

@@ -1,0 +1,31 @@
+#scenario > p { margin: 7px 0 16px; color: var(--muted) }
+.sc-columns { display: grid; gap: 16px; align-items: start; grid-template-columns: 1fr 1.1fr }
+.sc-columns label:first-child { margin-top: 0 }
+.sc-row { border-top: 1px solid var(--line); margin-top: 16px; padding-top: 16px }
+.sc-row .tick { color: var(--green); font-size: 16px }
+.sc-warn { color: #874609; font-size: 14px }
+.sc-fields, .sc-amounts { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px }
+.sc-fields label { margin-top: 0 !important; font-size: 14px }
+.sc-fields input:disabled { background: #f1f3f2; color: var(--muted) }
+.sc-amounts b { font-size: 21px; font-weight: 650; color: var(--green) }
+.sc-columns table { width: 100%; table-layout: fixed; border-collapse: collapse; margin: 16px 0; font-size: 14px }
+.sc-columns caption { text-align: left; font-weight: 650; padding: 9px 0 }
+.sc-columns :is(th, td) { padding: 9px 4px; text-align: right; border-bottom: 1px solid var(--line) }
+.sc-columns thead th { color: var(--muted); background: var(--light); font-size: 13px }
+.sc-columns th:first-child { width: 21%; text-align: left }
+.sc-columns td:last-child { font-weight: bold }
+.sc-columns td svg {
+  display: block;
+  margin-top: 4px;
+  width: 100%;
+  height: 5px;
+  background: linear-gradient(to right, #edf1ef 49.5%, #8a9e97 49.5% 50.5%, #edf1ef 50.5%);
+}
+.sc-columns .sc-warn { margin: 8px 0 }
+.sc-story { margin: 14px 0; padding: 12px 14px; color: #144939; background: var(--light); border-radius: 9px }
+@media (max-width: 850px) { .sc-columns { grid-template-columns: 1fr } }
+@media (max-width: 420px) {
+  .sc-columns table, .sc-columns thead th { font-size: 12px }
+  .sc-amounts b { font-size: 17px }
+  .sc-columns :is(th, td) { padding-inline: 1px }
+}

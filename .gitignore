@@ -45,6 +45,10 @@ investment-journal-*.json
 *.png
 !docs/preview.png
 !docs/journal-preview.png
+!docs/portfolio-preview.png
+!docs/difference-preview.png
+!docs/scenario-preview.png
+!docs/research-preview.png
 *.webp
 *.heic
 

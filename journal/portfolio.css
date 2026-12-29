@@ -1,0 +1,114 @@
+#portfolio .pf-grid {
+  display: grid;
+  grid-template-columns: 1.65fr 1fr;
+  align-items: start;
+  gap: 18px;
+}
+#portfolio .pf-between, #portfolio .pf-buttons {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+#portfolio .pf-buttons { justify-content: flex-start; margin-block: 14px 8px }
+#portfolio .pf-between > h1, #portfolio .pf-between > h2 { flex: 1 }
+#portfolio .pf-reload { color: var(--green); background: transparent; padding-inline: 8px }
+#portfolio .pf-reload:hover { background: var(--light) }
+#portfolio .pf-start { margin-top: 22px }
+#portfolio .pf-hint { color: var(--muted); margin: 10px 0 16px }
+#portfolio .pf-info, #portfolio .pf-alert {
+  background: var(--light);
+  padding: 11px 14px;
+  line-height: 1.65;
+  border-radius: 10px;
+  color: #245249;
+  font-size: 14px;
+  margin-block: 14px;
+}
+#portfolio .pf-info:empty { display: none }
+#portfolio .pf-alert { color: #804017; background: #fff3dc }
+#portfolio :is(#pf-select, input[type=search]) { margin-top: 15px; padding-block: 10px }
+#portfolio .pf-metrics {
+  display: grid;
+  grid-template-columns: 1.8fr 1fr;
+  gap: 15px;
+  padding: 16px 20px;
+  margin-top: 14px;
+  border-radius: 13px;
+  background: #114f44;
+  color: #fff;
+}
+#portfolio .pf-metrics > div + div { border-left: 1px solid #ffffff40; padding-left: 20px }
+#portfolio .pf-metrics small { margin: 0; color: #d1ede2 }
+#portfolio .pf-metrics strong { display: block; font-size: 23px; font-weight: 650; margin-block: 3px }
+#portfolio .pf-position {
+  display: grid;
+  grid-template-columns: 1fr minmax(86px, auto) auto;
+  align-items: center;
+  border-top: 1px solid var(--line);
+  padding-block: 16px;
+  gap: 14px;
+}
+#portfolio small + .pf-position { margin-top: 14px }
+#portfolio .pf-position strong, #portfolio .pf-balance strong { font-size: 16px }
+#portfolio .pf-position small, #portfolio .pf-balance small { margin-top: 1px }
+#portfolio .pf-amount { text-align: right }
+#portfolio .pf-privacy { margin-top: 14px; padding-top: 10px; border-top: 1px solid var(--line) }
+#portfolio .pf-position + .pf-privacy { margin-top: 0 }
+#portfolio .pf-privacy small { margin-top: 0 }
+#portfolio .pf-privacy button { margin: 0; font-size: 13px; padding-inline: 4px }
+#portfolio .pf-library { margin-block: 8px; max-height: 60vh; overflow: auto; padding-inline: 6px }
+#portfolio details { margin-top: 0; border-top: 0; padding-block: 15px }
+#portfolio .pf-library summary { font-size: 15px }
+#portfolio .pf-library small { margin-top: 1px }
+#portfolio .pf-library .tag { margin-left: 8px }
+#portfolio .pf-library .pf-buttons { gap: 5px; margin: 8px 0 0 }
+#portfolio .pf-library button { font-size: 13px; padding-inline: 9px }
+#portfolio .tag { display: inline-block; margin-top: 4px }
+#portfolio dialog { width: min(590px, 96vw); padding-bottom: 20px }
+#portfolio dialog .line { gap: 12px }
+#portfolio dialog .line button { flex: none }
+#portfolio .pf-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 12px }
+#portfolio .pf-pair input { min-height: 45px }
+#portfolio .pf-entry {
+  background: #f7f9f8;
+  border: 1px solid var(--line);
+  padding: 14px;
+  margin: 12px 0;
+  border-radius: 13px;
+}
+#portfolio .pf-entry > label { margin-top: 0 }
+#portfolio .pf-selection { color: var(--green) }
+#portfolio .pf-selection:empty { display: none }
+#portfolio .pf-entry .pf-between { margin-top: 10px }
+#portfolio .pf-entry button { font-size: 13px; padding: 8px 10px }
+#portfolio .pf-history details:first-child { padding-top: 0 }
+#portfolio .pf-history .pf-diff { margin-top: 14px }
+#portfolio .pf-item { border-top: 1px solid var(--line); padding-block: 8px; margin-top: 6px }
+#portfolio .pf-balance { margin-top: 6px; padding: 8px 12px; background: #f5f7f6; border-radius: 10px }
+#portfolio .pf-balance + .pf-balance { background: var(--light); color: var(--green) }
+@media (max-width: 960px) {
+  #portfolio .pf-grid { gap: 14px; grid-template-columns: 1.45fr 1fr }
+  #portfolio .pf-buttons { gap: 6px }
+  #portfolio .pf-buttons button { padding-inline: 10px }
+}
+@media (max-width: 760px) {
+  #portfolio .pf-grid { grid-template-columns: 1fr }
+  #portfolio .pf-library { max-height: none; overflow: visible }
+  #portfolio .pf-position { grid-template-columns: 1fr auto; gap: 7px 10px; align-items: start }
+  #portfolio .pf-position > div:first-child { grid-row: span 2 }
+  #portfolio .pf-position button { justify-self: end; padding: 8px 11px }
+  #portfolio .pf-metrics { padding: 12px 14px; gap: 10px }
+  #portfolio .pf-metrics > div + div { padding-left: 10px }
+  #portfolio .pf-metrics strong { font-size: 20px }
+  #portfolio .pf-pair { gap: 8px }
+  #portfolio .pf-entry, #portfolio .pf-balance { padding: 10px }
+}
+@media (max-width: 500px) {
+  #portfolio #pf-check > .pf-pair, #portfolio #pf-asset > .pf-pair:last-of-type { display: block }
+  #portfolio .pf-buttons button { flex: 1 0 auto }
+  #portfolio .pf-metrics { grid-template-columns: minmax(0, 1fr) auto }
+  #portfolio .pf-entry .pf-pair { grid-template-columns: .8fr 1.2fr }
+  #portfolio .pf-entry label { font-size: 14px }
+}
