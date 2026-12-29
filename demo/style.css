@@ -1,0 +1,109 @@
+:root {
+  --ink: #192f2c;
+  --green: #126554;
+  --muted: #536b65;
+  --line: #dee8e3;
+  --light: #eef7f2;
+  font: 15px/1.6 system-ui, "PingFang SC", "Microsoft YaHei", sans-serif;
+  color: var(--ink);
+  background: #f6f8f5;
+  font-variant-numeric: tabular-nums;
+}
+* { box-sizing: border-box }
+body, p, h1, h2, h3, blockquote { margin: 0 }
+body { max-width: 1112px; margin: auto; padding: 0 32px }
+header, .brand, .heading, aside, #outcomes div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+header { min-height: 80px }
+.brand { font-size: 21px; font-weight: 750; letter-spacing: .05em }
+.badge, #assets span { display: inline-block; color: var(--green); background: #e5f2eb; font-size: 13px; padding: 4px 11px; border-radius: 20px }
+.hero { position: relative; background: linear-gradient(115deg, #dcefe4, #e7f4ed 60%, #d1e9e1); overflow: hidden; border-radius: 20px }
+.sea { position: absolute; bottom: 0; right: 0; width: min(53%, 524px) }
+.intro { position: relative; padding: 24px 30px; max-width: 51%; color: #18493f; text-wrap: balance }
+.kicker { font-size: 13px; font-weight: 650; letter-spacing: .08em; color: var(--green) }
+h1 { font-size: 36px; line-height: 1.35; margin: 6px 0 8px; letter-spacing: .04em }
+h2 { font-size: 18px; letter-spacing: .025em }
+h3 { font-size: 15px; margin: 20px 0 6px }
+main, .grid, .context { display: grid; gap: 18px; grid-template-columns: minmax(0, 1fr) }
+.grid { grid-template-columns: minmax(0, 1.16fr) minmax(0, 1fr) }
+.context { align-content: start }
+.card { background: white; border: 1px solid var(--line); border-radius: 18px; padding: 22px 24px; box-shadow: 0 3px 8px #16373404 }
+.heading strong { color: var(--green); font-size: 17px }
+.heading span:not(.badge) { font-size: 13px; color: var(--muted) }
+table { width: 100%; border-collapse: collapse; text-align: right; margin-top: 10px }
+th, td { padding: 8px 0 8px 4px }
+th { color: var(--muted); font-weight: 400; font-size: 13px; padding-top: 0 }
+td { border-top: 1px solid #edf0ee; font-weight: 550 }
+th:first-child, td:first-child { text-align: left; padding-left: 0 }
+#assets span { font-size: 12px; border-radius: 5px; margin-left: 8px; padding: 1px 6px; vertical-align: middle }
+#assets tr:last-child span { color: #376388; background: #edf3fa }
+#scenarios tr:first-child { color: var(--green) }
+#scenarios tr:last-child { color: #a64a2c }
+.summary { font-size: 14px; margin-top: 6px; color: #214f43; background: var(--light); border-radius: 10px; padding: 10px 12px; text-wrap: balance }
+.decision { padding: 24px 26px }
+fieldset, legend { border: 0; padding: 0; min-width: 0; margin: 0 }
+legend, .hint, #prices, #settlement, aside p, blockquote { font-size: 14px; color: var(--muted) }
+fieldset, #prices { margin-top: 6px }
+.options { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 14px 0 10px }
+label { font-weight: 600 }
+.options label { display: flex; gap: 8px; align-items: center; justify-content: center; cursor: pointer; border: 1px solid #bdcfc9; border-radius: 10px; padding: 12px 0 }
+.options label:has(:checked) { color: var(--green); background: var(--light); border-color: var(--green) }
+input { width: 16px; height: 16px; margin: 0; accent-color: var(--green) }
+.hint { margin-bottom: 20px }
+textarea, button { display: block; width: 100%; border-radius: 10px; font: inherit; padding: 11px 14px }
+textarea { resize: vertical; min-height: 84px; margin-top: 7px; border: 1px solid #bdcfc9; color: inherit; font-size: 16px }
+textarea::placeholder { font-size: 14px; color: #687c77 }
+button { background: var(--green); color: white; border: none; font-weight: 650; margin-top: 16px; cursor: pointer }
+button:hover { background: #114f44 }
+button span { margin-left: 6px }
+:focus-visible { outline: 3px solid #498cbe; outline-offset: 3px }
+h2:focus { outline: none; scroll-margin-top: 20px }
+small, footer { font-size: 13px; color: var(--muted) }
+small { display: block; text-align: center; margin-top: 9px }
+#prices { display: flex; flex-wrap: wrap; column-gap: 10px }
+#outcomes { margin: 16px 0 }
+#outcomes div { padding: 10px 12px; border-radius: 10px; background: #f6f8f5; margin-top: 6px }
+#outcomes .chosen { color: var(--green); background: #e1f3e9 }
+blockquote { white-space: pre-wrap; overflow-wrap: anywhere; border-left: 3px solid #b2d7c6; padding-left: 12px }
+.explanation { margin-top: 16px; color: var(--muted); font-size: 13px }
+#switch { margin-top: 8px }
+#reset { margin-top: 6px; color: var(--green); background: transparent; font-size: 14px }
+#reset:hover { background: var(--light) }
+aside.card { padding-block: 16px; gap: 16px; flex-wrap: wrap }
+aside h2 { font-size: 16px }
+aside p { flex: 1 1 350px }
+aside .badge { color: #7f5017; background: #fff4dc }
+footer { padding: 0 4px 26px }
+footer p + p { margin-top: 4px }
+@media (max-width: 900px) {
+  body { padding-inline: 18px }
+  .card { padding: 18px }
+  #assets span { display: table; margin: 3px 0 0 }
+}
+@media (max-width: 760px) {
+  body { max-width: 600px; padding-inline: 14px }
+  header { min-height: 64px }
+  .brand { font-size: 18px; gap: 7px }
+  .brand svg { width: 29px }
+  .badge { font-size: 12px; padding: 4px 8px }
+  main, .grid, .context { grid-template-columns: minmax(0, 1fr); gap: 12px }
+  .intro { max-width: none; padding: 18px 18px 82px; font-size: 14px }
+  h1 { font-size: 28px; margin: 3px 0 5px }
+  .sea { width: 256px }
+  .card { border-radius: 15px; padding: 16px }
+  h2, .heading strong { font-size: 16px }
+  th, td { padding-block: 6px }
+  aside.card { flex-direction: column; align-items: flex-start; gap: 8px }
+  aside p { flex: auto }
+}
+@media (max-width: 380px) {
+  body { padding-inline: 10px; font-size: 14px }
+  .card { padding: 14px }
+  th { font-size: 12px }
+  #assets { font-size: 13px }
+  .options label { gap: 5px }
+}

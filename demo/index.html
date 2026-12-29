@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; script-src 'self'; form-action 'none'; base-uri 'none'">
+  <title>投资手记 · 海上风电盲复盘</title>
+  <link rel="stylesheet" href="./style.css">
+  <script defer src="./core.js"></script>
+  <script defer src="./app.js"></script>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <svg viewBox="0 0 36 36" width="34" height="34" aria-hidden="true">
+        <rect width="36" height="36" rx="10" fill="#126554"/>
+        <path d="M10 9v18h16M15 10h10M15 15h6" fill="none" stroke="white" stroke-width="2.2" stroke-linecap="round"/>
+        <path d="M15 23l4-4 3 2 5-6" fill="none" stroke="#f8d58e" stroke-width="2.2" stroke-linecap="round"/>
+      </svg>
+      投资手记
+    </div>
+    <span class="badge">虚构案例 · 离线演示</span>
+  </header>
+  <main>
+    <section class="hero" aria-labelledby="topic">
+      <svg class="sea" viewBox="0 0 520 180" aria-hidden="true">
+        <defs>
+          <g id="turbine">
+            <path d="M-1 0h2l2 78h-6Z" fill="#417f76"/>
+            <path id="blade" d="M0 0Q-5-9-3-19L0-50 2-12Z" fill="#25685f"/>
+            <use href="#blade" transform="rotate(120)"/><use href="#blade" transform="rotate(240)"/>
+            <circle r="3.5" fill="#fff" stroke="#25685f" stroke-width="2"/>
+          </g>
+        </defs>
+        <circle cx="370" cy="62" r="40" fill="#f9cd80"/>
+        <path d="M102 138Q170 91 253 114T396 110Q486 84 520 90V160H102" fill="#b9dbce"/>
+        <path d="M150 130Q245 104 330 122T520 110V180H25Z" fill="#91c6bb"/>
+        <path d="M0 180Q128 123 263 141T520 130V180Z" fill="#59a899"/>
+        <path d="M123 180Q258 151 359 161T520 145V180" fill="#308878"/>
+        <g stroke="#fff" stroke-width="2" stroke-linecap="round">
+          <path d="M164 149h45m-37 5h20m100-10h41m-22 5h36m70 10h69m-44 6h36m-205 3h53m-130 6h20m228-42h38"/>
+        </g>
+        <use href="#turbine" transform="translate(191 100) scale(.6)"/>
+        <use href="#turbine" transform="translate(283 62)"/>
+        <use href="#turbine" transform="translate(445 90) scale(.84)"/>
+        <path d="M113 47q8-1 12 5 4-7 11-8m19-15q5-1 9 3 4-5 9-5" fill="none" stroke="#548b80" stroke-width="2" stroke-linecap="round"/>
+      </svg>
+      <div class="intro">
+        <div class="kicker">主题盲复盘　/　第 0 日收盘</div>
+        <h1 id="topic">海上风电</h1>
+        <p>风屿机电刚刚中标，交付日期还没定。<br>未来 5 个交易日，你会怎样分配仓位？</p>
+      </div>
+    </section>
+    <div class="grid">
+      <div class="context">
+        <section class="card">
+          <div class="heading"><h2>当前持仓</h2><strong id="total"></strong></div>
+          <table aria-label="第 0 日收盘时的虚构持仓">
+            <thead><tr><th>资产</th><th>数量</th><th>单价</th><th>市值</th></tr></thead>
+            <tbody id="assets"></tbody>
+          </table>
+        </section>
+        <section class="card">
+          <div class="heading"><h2>涨跌两种假设</h2><span>第 5 日净盈亏（元）</span></div>
+          <table aria-label="两种假设下的净盈亏，单位元">
+            <thead><tr><th>两项资产</th><th>主动持有</th><th>减仓一半</th></tr></thead>
+            <tbody id="scenarios"></tbody>
+          </table>
+          <p class="summary" id="gap"></p>
+        </section>
+      </div>
+      <section class="card decision">
+        <form id="decision" autocomplete="off">
+          <h2 id="start" tabindex="-1">写下当时的选择</h2>
+          <fieldset>
+            <legend>第 0 日按收盘价执行，之后不再交易。</legend>
+            <div class="options">
+              <label><input type="radio" name="choice" value="hold" required>主动持有</label>
+              <label><input type="radio" name="choice" value="reduce">减仓一半</label>
+            </div>
+          </fieldset>
+          <p class="hint" id="trade"></p>
+          <label for="note">你在考虑什么？</label>
+          <textarea id="note" rows="3" maxlength="200" required placeholder="写下判断依据，或最担心的风险…"></textarea>
+          <button type="submit">记录并揭晓第 5 日结果 <span aria-hidden="true">→</span></button>
+          <small>仅在本页保留，刷新即清空。</small>
+        </form>
+        <div id="review" hidden>
+          <div class="heading"><h2 id="end" tabindex="-1">第 5 日收盘净盈亏</h2><span class="badge" id="ending"></span></div>
+          <p id="prices"></p>
+          <div id="outcomes"></div>
+          <p id="settlement"></p>
+          <p class="summary" id="cost"></p>
+          <h3 id="record"></h3>
+          <blockquote id="thought"></blockquote>
+          <p class="explanation">两种结局都是假设，不评判当时的决定。</p>
+          <button id="switch" type="button"></button>
+          <button id="reset" type="button">清空记录，重新体验</button>
+        </div>
+        <noscript>请在浏览器中启用 JavaScript 以运行本地示例。</noscript>
+      </section>
+    </div>
+    <aside class="card">
+      <h2>下一次看什么</h2>
+      <p>原规则为第 5 日收盘核对交付公告。建议增加对延期条款的核对。</p>
+      <span class="badge">建议未确认，原规则不变</span>
+    </aside>
+    <footer>
+      <p>金额均为人民币元。净盈亏按第 5 日收盘市值加现金，减去期初市值计算。仅卖出时收取成交额的 0.1%，现金不计息，不计其他税费、分红与滑点。</p>
+      <p>资产、事件与价格均为虚构。仅供演示，不构成投资建议。</p>
+    </footer>
+  </main>
+</body>
+</html>
