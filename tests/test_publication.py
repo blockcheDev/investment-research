@@ -127,10 +127,10 @@ class Publication(unittest.TestCase):
                 reads.add(table)
             return sqlite3.SQLITE_OK
 
+        # 每个测试有独立连接。保留审计直到关闭，Python 3.10 不支持用 None 解除回调。
         self.db.set_authorizer(audit)
         self.assertEqual(publication.snapshot(self.db), result["snapshot"])
         self.assertEqual(reads, {"publication_snapshot"})
-        self.db.set_authorizer(None)
         new = self.publish(version=1, mode="notes", notes=[REVIEW])
         self.assertEqual(publication.snapshot(self.db), new["snapshot"])
         self.assertNotIn("portfolio", new["snapshot"])
@@ -143,6 +143,7 @@ class Publication(unittest.TestCase):
         self.assertEqual(self.db.execute("SELECT count(*) FROM publication_snapshot").fetchone(), (1,))
         with self.assertRaises(Invalid):
             self.publish(version=0, mode="notes", notes=[RULE])
+        self.assertEqual(reads, {"publication_snapshot"})
 
     def test_invalid_extra_fields_and_private_markers(self):
         bad = [{"mode": "notes", "notes": []}, {"mode": [], "notes": [NOTE]},
